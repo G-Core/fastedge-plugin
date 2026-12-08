@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.1
+      commit: ab6b88560c26cf0df2d2950befac79403c8881a3
+      updated: 2026-12-08
 -->
 
 # test-config Reference
