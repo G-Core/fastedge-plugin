@@ -127,6 +127,9 @@ Only `execute_on_edge` was measured; the shield tier is unverified.
 | `Host` header the new address receives | The client's | The resource's host header setting |
 | `request.host` without a scheme | Sent over `http` | Sent over `https` |
 | `request.url` without a host (`/new?x=1`) | Ignored: origin gets the original URL | Not measured |
+| `request.url` or `request.host` whose host does not resolve or resolves to a private address | Ignored: request goes to the configured origin and the later hooks run | Not measured |
+| `request.path` or `request.query` written as well as `request.url`/`request.host` | Applied to the new address | Not measured |
+| Response headers added in the same `onRequestHeaders` | Still reach the client | Not measured |
 
 The before-cache behaviour is intended. An app that reroutes before cache must not rely on its own later hooks for that request: their headers, body changes and logs never happen. To reroute and keep the later hooks, do the write in `onRequestHeaders` after cache.
 
