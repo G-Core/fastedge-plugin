@@ -109,7 +109,7 @@ See [Hook stages and the cache](#hook-stages-and-the-cache). A gate in `onReques
 | `onRequestHeaders` after cache, `onRequestBody`, `onResponseHeaders`, `onResponseBody` | ❌ not run | ✅ run |
 
 - **Cost:** the before-cache hook pays for whatever it does (KV reads, cache ops) on every request, hits included.
-- **Response hooks run once per cache fill, not once per request.** Headers that `onResponseHeaders` adds on the miss are stored with the response and served on every hit. Per-request response logic only works on responses the CDN does not cache.
+- **Response hooks run only on a cache miss, not on every request** (`onResponseBody` may still run several times for one response, once per body chunk). Headers that `onResponseHeaders` adds on the miss are stored with the response and served on every hit. Per-request response logic only works on responses the CDN does not cache.
 - A `no-store` response from a filter is not cached. Varying the cache key on a session cookie fragments the cache per visitor.
 - **Both stages on:** both run, before cache first. Custom properties do not pass from one to the other.
 - **Custom properties** (`set_property` on a non-built-in path) set in the after-cache `onRequestHeaders` reach the later hooks of the same request. Set in the **before-cache** `onRequestHeaders`, they do not. Carry data from before cache to the later hooks in a request header instead, **added** (proxy-wasm `add`): before cache, a `set`/`replace` of a header the client did not send does not add it. The origin receives that header too.
@@ -122,7 +122,7 @@ Only `execute_on_edge` was measured; the shield tier is unverified.
 
 | Write in `onRequestHeaders` | Before cache | After cache |
 |---|---|---|
-| `request.path`, `request.query` | Origin gets the new path; all hooks run | Origin gets the new path; all hooks run |
+| `request.path`, `request.query` | Origin gets the new path; on a miss, the later hooks run | Origin gets the new path; the later hooks run |
 | `request.url` with a host, or `request.host` | **Request goes straight to the new address.** core-proxy and the shield are skipped, and so is every later hook: the after-cache `onRequestHeaders`, `onRequestBody`, `onResponseHeaders`, `onResponseBody` | Request goes to the new address; the later hooks run |
 | `Host` header the new address receives | The client's | The resource's host header setting |
 | `request.host` without a scheme | Sent over `http` | Sent over `https` |
