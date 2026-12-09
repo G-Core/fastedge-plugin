@@ -112,7 +112,7 @@ See [Hook stages and the cache](#hook-stages-and-the-cache). A gate in `onReques
 - **Response hooks run once per cache fill, not once per request.** Headers that `onResponseHeaders` adds on the miss are stored with the response and served on every hit. Per-request response logic only works on responses the CDN does not cache.
 - A `no-store` response from a filter is not cached. Varying the cache key on a session cookie fragments the cache per visitor.
 - **Both stages on:** both run, before cache first. Custom properties do not pass from one to the other.
-- **Custom properties** (`set_property` on a non-built-in path) set in the after-cache `onRequestHeaders` reach the later hooks of the same request. Set in the **before-cache** `onRequestHeaders`, they do not. Carry data from before cache to the later hooks in a request header instead.
+- **Custom properties** (`set_property` on a non-built-in path) set in the after-cache `onRequestHeaders` reach the later hooks of the same request. Set in the **before-cache** `onRequestHeaders`, they do not. Carry data from before cache to the later hooks in a request header instead, **added** (proxy-wasm `add`): before cache, a `set`/`replace` of a header the client did not send does not add it. The origin receives that header too.
 
 Only `execute_on_edge` was measured; the shield tier is unverified.
 
