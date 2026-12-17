@@ -32,6 +32,8 @@ A concise, decision-dense API reference. Agents use this to generate correct cod
 
 7. **Import patterns** — Show the `fastedge::` import specifiers (NOT Node module paths).
 
+8. **Databases** — One short paragraph: `fastedge::db/sql` (`SqlDatabase`, `SqlError`) gives access to a Database bound to the app; point to `databases-js.md` for the full reference. Do not reproduce its types, errors or examples here.
+
 ## What to exclude
 - Installation or build instructions (that's quickstart/build-cli territory)
 - Internal SDK implementation details
