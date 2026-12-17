@@ -93,7 +93,7 @@ fn has_suspicious_sequence(path: &str) -> bool {
 
 ### Only the before-cache hook sees cache hits
 
-See [Hook stages and the cache](#hook-stages-and-the-cache). A gate in `onRequestHeaders` **before cache** runs on every request, so a cached response cannot bypass it. A gate in any other hook (the after-cache `onRequestHeaders` included) never runs on a cache hit: put request gates before cache.
+See [Hook stages and the cache](#hook-stages-and-the-cache). To gate every request at the edge, including cache hits, enable `onRequestHeaders` **before cache** with `execute_on_edge: true` for every protected path, including paths with [rule overrides](./cdn-integration.md#path-scoped-overrides-via-cdn-rulesets). Do not rely on a shield-only gate or the after-cache hook to protect edge cache hits.
 
 ---
 
