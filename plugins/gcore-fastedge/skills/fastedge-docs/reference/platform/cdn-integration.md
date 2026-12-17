@@ -39,8 +39,8 @@ Resource-level FastEdge attachment lives at `options.fastedge`. The shape:
 | Field | Type | Description |
 |---|---|---|
 | `enabled` | boolean | Master toggle for FastEdge on this resource. When `false`, no hooks fire regardless of per-hook config. |
-| `on_request_headers` | object \| absent | Per-hook config for the proxy-wasm `onRequestHeaders` callback **before cache** (portal: "On request headers (before cache)"). Runs on every request, cache hits included. |
-| `on_request_headers_after_cache` | object \| absent | Per-hook config for `onRequestHeaders` **after cache** (portal: "On request headers (after cache)"). Runs only on a cache miss. Both stages can be on at once; see [Hook stages and the cache](./cdn-filter-runtime.md#hook-stages-and-the-cache). |
+| `on_request_headers` | object \| absent | Per-hook config for the proxy-wasm `onRequestHeaders` callback **before cache** (portal: "On request headers (before cache)"). When enabled at the edge, it runs on every request, including edge cache hits. |
+| `on_request_headers_after_cache` | object \| absent | Per-hook config for `onRequestHeaders` **after cache** (portal: "On request headers (after cache)"). At the edge it can run only on a cache miss. Both stages can be enabled at once. See [Hook stages and the cache](./cdn-filter-runtime.md#hook-stages-and-the-cache) for edge measurements; cache behaviour at the shield is unverified. |
 | `on_request_body` | object \| absent | Per-hook config for the `onRequestBody` callback. |
 | `on_response_headers` | object \| absent | Per-hook config for the `onResponseHeaders` callback. |
 | `on_response_body` | object \| absent | Per-hook config for the `onResponseBody` callback. |
