@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # Server API — REST and WebSocket Endpoints
@@ -1051,6 +1051,7 @@ type ResourceHookResult = HookResult & {
     bodyBase64: string;
   };
   customProperties?: string[];  // Custom properties later hooks of this request may read
+  requestWrites?: [string, string][]; // onRequestHeaders: request.url / host / path / query writes, in order (they reroute the request)
 };
 
 type ResourceHook = { app: string; result: ResourceHookResult };
@@ -2860,7 +2861,7 @@ Start the debugger server programmatically via the `@gcoredev/fastedge-test/serv
 import { startServer } from "@gcoredev/fastedge-test/server";
 ```
 
-The server listens on port `5179` by default. Override with the `PORT` environment variable. When the preferred port is busy, the server tries the next ports in sequence (50 attempts in total: 5179–5228 by default) before failing.
+The server listens on port `5179` by default. Override with the `PORT` environment variable. When the preferred port is busy, the server tries the next ports in sequence (50 attempts in total: 5179–5228 by default) before failing. `PORT` sets only the starting port; the server may bind to any port in that range.
 
 The active port is written to `.fastedge-debug/.debug-port` under the app root (`FASTEDGE_APP_ROOT`, else `WORKSPACE_PATH`, else the current working directory) on startup and removed on shutdown. The file contains `PORT:SHA256_HASH` — consumers that only need the port should parse the prefix up to the first colon (e.g. `parseInt(content.split(":")[0], 10)`). Use this file to discover the port dynamically in CI or multi-process tooling.
 

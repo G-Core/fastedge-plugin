@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # FastEdge Visual Debugger
@@ -217,7 +217,7 @@ curl http://127.0.0.1:5179/health
 
 The server writes the bound port to `.fastedge-debug/.debug-port` under the app root (`FASTEDGE_APP_ROOT`, else `WORKSPACE_PATH`, else the current working directory), and deletes the file on shutdown.
 
-The file holds the port, a colon, then a hash used by the VSCode extension. To extract just the port:
+The file format is `PORT:SHA256_HASH` — the decimal port number, a colon, then a hex-encoded hash. To extract just the port:
 
 ```js
 import fs from "node:fs";
