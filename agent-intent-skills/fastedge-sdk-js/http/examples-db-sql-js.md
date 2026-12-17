@@ -19,3 +19,4 @@
   - The SDK already parses json/jsonb cells; `src/db.ts` re-encodes string cells of those columns so Drizzle's own parse restores them
   - Do not describe how the Binding is created; the example does not cover it
 - Mention that the Rust SDK has an example with the same table, data and behaviour, without linking to it
+- Setup guidance must keep the README's caveats: `POST /setup` takes no input and its statements are fixed, so it is safe to leave in an example, but in a real app put schema changes behind authentication or run them from your own tooling, and do not call it from several places at once

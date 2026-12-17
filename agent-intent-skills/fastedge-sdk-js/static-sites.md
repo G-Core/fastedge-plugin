@@ -15,11 +15,11 @@ A complete reference for the static site workflow and `createStaticServer` API. 
 
 1. **How it works** — Brief explanation of the embedding model: assets are embedded into the WASM binary via Wizer pre-initialization. This is not a traditional file-serving server.
 
-2. **Quick start workflow** — Step-by-step: scaffold → configure → build → deploy. Reference `fastedge-init` for scaffolding and `fastedge-build` for compilation.
+2. **Quick start workflow** — Step-by-step: scaffold → configure → build → deploy. Reference `fastedge-init` for scaffolding and `fastedge-build` for compilation. Give the steps the source gives (scaffold, build); do not add configure or deploy steps the source does not contain.
 
-3. **Build config fields** — Static-site-specific fields in `BuildConfig`: asset directory, cache config, etc. Table format with field | type | default | description.
+3. **Build config fields** — Static-site-specific fields in `BuildConfig`: asset directory, cache config, etc. Table format with field | type | required | description, as in the source; state a default only where the source gives one, and do not add defaults it does not list. Show the source's build-config example as written, including its `serverConfig` and `export { config, serverConfig }`.
 
-4. **Server config** — Complete `ServerConfig` interface: all fields with types, defaults, and descriptions. Must match `create-static-server.ts` defaults exactly.
+4. **Server config** — Complete `ServerConfig` interface: all fields with types, defaults, and descriptions. Must match the source's ServerConfig table exactly: `notFoundPage` and `spaEntrypoint` default to `'/'` (the normalized value; an unset or `null` value becomes `'/'`, which matches no asset).
 
 5. **createStaticServer API** — Function signature, parameter types, return type. Include code examples showing basic usage and custom configuration.
 

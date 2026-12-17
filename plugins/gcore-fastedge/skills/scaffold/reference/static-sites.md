@@ -117,20 +117,36 @@ When using `fastedge-build` with `type: 'static'`, the asset manifest is generat
 ```js
 // .fastedge/build-config.js
 const config = {
-  type:              'static',
-  entryPoint:        '.fastedge/static-index.js',
-  wasmOutput:        './dist/app.wasm',
-  publicDir:         './public',
-  assetManifestPath: './src/asset-manifest.ts',
-  ignoreDotFiles:    true,
-  ignoreWellKnown:   false,
-  ignorePaths:       ['/drafts'],
+  "type": "static",
+  "entryPoint": ".fastedge/static-index.js",
+  "ignoreDotFiles": true,
+  "ignorePaths": [
+    "/drafts"
+  ],
+  "ignoreWellKnown": false,
+  "tsConfigPath": "./tsconfig.json",
+  "wasmOutput": ".fastedge/dist/fastedge.wasm",
+  "publicDir": "./public"
 };
 
-export { config };
+const serverConfig = {
+  "type": "static",
+  "extendedCache": [],
+  "publicDirPrefix": "",
+  "compression": [],
+  "notFoundPage": "/404.html",
+  "autoExt": [],
+  "autoIndex": [
+    "index.html",
+    "index.htm"
+  ],
+  "spaEntrypoint": null
+};
+
+export { config, serverConfig };
 ```
 
-`fastedge-init` writes `ignorePaths: ["./node_modules"]` by default.
+`fastedge-init` writes `ignorePaths: ["./node_modules"]` by default. The example above replaces it with `"/drafts"`.
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -172,12 +188,12 @@ interface ServerConfig extends Record<string, unknown> {
 | `routePrefix` | `string` | `'/'` | URL prefix removed from the request path before asset lookup; `'/'` applies no prefix |
 | `extendedCache` | `Array<string \| RegExp>` | `[]` | Paths or patterns that receive `Cache-Control: max-age=31536000` |
 | `compression` | `string[]` | `[]` | Accepted but not implemented; has no effect on responses. Responses never get a `Content-Encoding` header |
-| `notFoundPage` | `string \| null` | `null` | Asset key served with status 404 when no asset matches; HTML-accepting requests only |
+| `notFoundPage` | `string \| null` | `'/'` | Asset key served with status 404 when no asset matches; HTML-accepting requests only |
 | `autoExt` | `string[]` | `[]` | Suffixes appended to the path when no exact match is found (e.g. `['.html']`) |
 | `autoIndex` | `string[]` | `[]` | Index file names tried for the path treated as a directory (e.g. `['index.html']`) |
-| `spaEntrypoint` | `string \| null` | `null` | Asset key served for unmatched routes (SPA fallback); HTML-accepting requests only |
+| `spaEntrypoint` | `string \| null` | `'/'` | Asset key served for unmatched routes (SPA fallback); HTML-accepting requests only |
 
-The defaults shown in the table above are the values passed by users. Internally, an unset `notFoundPage` or `spaEntrypoint` (or one set to `null`) is normalized to `'/'`, which matches no asset, so the feature is effectively off.
+The defaults are the values after the server config is normalized. An unset `notFoundPage` or `spaEntrypoint` (or one set to `null`) becomes `'/'`, which matches no asset, so the feature is effectively off.
 
 `fastedge-init` sets `notFoundPage` to `'/404.html'` and `autoIndex` to `['index.html', 'index.htm']`. It sets `spaEntrypoint` to the asset key of the SPA entrypoint entered during prompting (for example `'/index.html'`), or `null`.
 

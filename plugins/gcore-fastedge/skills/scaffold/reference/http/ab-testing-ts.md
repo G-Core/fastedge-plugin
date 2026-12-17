@@ -20,7 +20,7 @@ source_example: FastEdge-sdk-js/examples/ab-testing
 
 ## When to Use
 
-Use this blueprint when the user needs cookie-based A/B testing at the edge. The app assigns visitors to test variants using a persistent cookie, forwards variant headers to the origin, and hides the A/B cookie from the downstream service. Common use cases: split testing UI variants, weighted feature rollouts, multivariate experiments, serving different content based on assignment.
+Use this blueprint when the user needs cookie-based A/B testing at the edge. The app assigns visitors to test variants using a persistent cookie, forwards variant headers to the origin, and hides a well-formed A/B cookie from the downstream service. Common use cases: split testing UI variants, weighted feature rollouts, multivariate experiments, serving different content based on assignment.
 
 ## Dependencies to Add
 
@@ -153,7 +153,7 @@ const createAbTestHeaders = (reqHeaders, testConfig, xid) => {
 ### Cookie-based assignment flow
 
 1. Incoming request is checked for an existing `x-fastedge-abid` cookie.
-2. **Cookie present**: Extract the `xid` value; strip the cookie from the forwarded request headers (origin remains unaware of the testing mechanism).
+2. **Cookie present**: Extract the `xid` value; strip the cookie from the forwarded request headers (so the origin does not see a well-formed `x-fastedge-abid` cookie).
 3. **Cookie absent**: Generate a random `xid` using `` `${Math.random()}`.slice(1, 5) `` — produces a string like `.734` representing a value in `[0, 1)`.
 4. The `xid` is used consistently across all test dimensions in `testConfig` to assign the same visitor to deterministic variants per request.
 5. The `x-fastedge-abid` cookie is set on the response with a 1-year `Max-Age`, persisting the assignment across future requests.
@@ -245,7 +245,7 @@ Output: Headers
 - `fastedge::env` is a host-provided module, NOT an npm package. Do not add it to `package.json`.
 - `Request` and `Response` headers are immutable in the FastEdge runtime. Always construct a new `Headers` object before modifying.
 - `testConfig` is defined at module scope — shared across all requests. Variant weights are normalized per-request.
-- The `x-fastedge-abid` cookie is stripped from forwarded request headers; the origin never sees it.
+- A well-formed `x-fastedge-abid` cookie (one the extraction regex matches) is stripped from forwarded request headers. A malformed value does not match the regex and stays in the forwarded `cookie` header.
 
 ## See Also
 

@@ -37,7 +37,7 @@ A practical usage guide. Agents use this to walk developers through launching th
 ## What to exclude
 - References to a security reference or `SECURITY.md`: the plugin has no such reference; state the allowed-folders behaviour inline
 - Bundling details or how the VSCode extension packages the server
-- Port scanning / server identity logic (implementation detail)
+- Port scanning / server identity logic (implementation detail). For the `.debug-port` file give only its format (`PORT:SHA256_HASH`) and how to read the port; do not say what the hash is used for
 - Architecture of the Express server or React frontend
 - How to write test files (that belongs in the test framework reference)
 - VSCode command names beyond `FastEdge: Debug Application` — do not invent additional command names unless they appear verbatim in the source files provided
