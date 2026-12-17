@@ -23,6 +23,8 @@ A complete API reference for the debugger server's REST and WebSocket interfaces
 
 3. **Server startup** — how to start the server programmatically via `@gcoredev/fastedge-test/server` export, the default port (5179), port auto-increment behaviour (tries up to 50 sequential ports, 5179–5228, when the preferred port is busy; `PORT` only sets the starting port), and the `.fastedge-debug/.debug-port` file that records the bound port at runtime (under `FASTEDGE_APP_ROOT`, else `WORKSPACE_PATH`, else the current working directory).
 
+`requestWrites` belongs to the resource hook result of the `POST /api/send` response only. The WebSocket `resource_request_completed` event does not carry it in `docs/WEBSOCKET.md`, so leave it out of that event's schema.
+
 Keep every example response complete: the `POST /api/send` example shows both the `onRequestHeaders` and the `onResponseHeaders` hook results, as the source does.
 
 ## What to exclude
