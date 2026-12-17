@@ -203,7 +203,7 @@ Unknown fields in `client` or `edge` are rejected with `400`.
 
 ```typescript
 {
-  wasmPath?: string;    // Path to a .wasm file; must resolve inside the workspace root
+  wasmPath?: string;    // Path to a .wasm file: absolute, "<workspace>/…" or relative to the app root; must resolve inside the workspace root
                         // (WORKSPACE_PATH if set, otherwise the server's working directory)
   wasmBase64?: string;  // Base64-encoded WASM binary; mutually exclusive with wasmPath
   dotenv?: {
@@ -708,7 +708,7 @@ For Proxy-WASM, the upstream response is generated at runtime — either by a re
   result: {
     status: number;
     statusText: string;
-    headers: Record<string, string | string[]>;  // Node's IncomingHttpHeaders shape
+    headers: Record<string, string | string[] | undefined>;  // Node's IncomingHttpHeaders shape; undefined values are omitted in JSON
     body: string;
     contentType: string | null;
     isBase64?: boolean;
