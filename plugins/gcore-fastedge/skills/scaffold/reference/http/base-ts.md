@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 ---
@@ -13,8 +13,8 @@ app_type: http
 languages: [typescript, javascript]
 template_origin: http-base
 source_repo: https://github.com/G-Core/FastEdge-sdk-js
-source_ref: 65909abd5e0da8720eee5166dca4fc559e098eac
-updated: 2026-10-26
+source_ref: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+updated: 2026-12-17
 ---
 
 # Base Skeleton: HTTP TypeScript/JavaScript
@@ -186,7 +186,7 @@ addEventListener("fetch", (event) => {
     "build": "fastedge-build src/index.js dist/hello-world.wasm"
   },
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```
@@ -194,3 +194,38 @@ addEventListener("fetch", (event) => {
 - **Build command (JavaScript)**: `fastedge-build src/index.js dist/hello-world.wasm`
 - No tsconfig.json needed
 - No TypeScript dependency needed
+
+## Source Material
+
+### FILE: examples/hello-world/src/index.js
+
+```js
+async function eventHandler(event) {
+  const request = event.request;
+  return new Response(`Hello, you made a request to ${request.url}`);
+}
+
+addEventListener('fetch', (event) => {
+  event.respondWith(eventHandler(event));
+});
+
+```
+
+
+### FILE: examples/hello-world/package.json
+
+```json
+{
+  "name": "fastedge-example-hello-world",
+  "version": "1.0.0",
+  "description": "FastEdge JS example: hello world request handler",
+  "type": "module",
+  "scripts": {
+    "build": "fastedge-build src/index.js dist/hello-world.wasm"
+  },
+  "dependencies": {
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
+  }
+}
+
+```

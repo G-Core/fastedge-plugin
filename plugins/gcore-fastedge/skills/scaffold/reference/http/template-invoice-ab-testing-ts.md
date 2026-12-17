@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 ---
@@ -25,7 +25,7 @@ Use this blueprint when you need to render HTML templates with per-request A/B t
 ## Dependencies to Add
 
 ```json
-"handlebars": "^4.7.9"
+"handlebars": "^4.7.10"
 ```
 
 Already provided by the http-base skeleton (via `@gcoredev/fastedge-sdk-js`): `addEventListener`, `Request`, `Response`.
@@ -183,8 +183,8 @@ addEventListener('fetch', (event) => {
     "build": "fastedge-build src/index.js dist/template-invoice-ab-testing.wasm"
   },
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0",
-    "handlebars": "^4.7.9"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0",
+    "handlebars": "^4.7.10"
   }
 }
 ```
@@ -287,8 +287,8 @@ addEventListener('fetch', (event) => {
     "build": "fastedge-build src/index.js dist/template-invoice-ab-testing.wasm"
   },
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0",
-    "handlebars": "^4.7.9"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0",
+    "handlebars": "^4.7.10"
   }
 }
 ```

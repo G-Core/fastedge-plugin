@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 # JavaScript SDK Reference (`@gcoredev/fastedge-sdk-js`)
@@ -23,6 +23,7 @@ import { getSecret, getSecretEffectiveAt } from "fastedge::secret";
 import { KvStore } from "fastedge::kv";
 import { Cache } from "fastedge::cache";
 import { readFileSync } from "fastedge::fs";
+import { SqlDatabase, SqlError } from "fastedge::db/sql";
 ```
 
 Add the type reference to your entry file:
@@ -366,6 +367,12 @@ async function purgeUsers(event) {
   return Response.json({ purged: deleted });
 }
 ```
+
+---
+
+### Databases — `fastedge::db/sql`
+
+The `fastedge::db/sql` module (`SqlDatabase`, `SqlError`) gives an application access to a SQL database bound to it. For the full reference — including types, error handling, query API, and examples — see the databases-js reference.
 
 ---
 
@@ -1200,4 +1207,5 @@ app.fire();  // <- FastEdge-specific: replaces export default
 - INIT_CLI reference — `fastedge-init` CLI
 - STATIC_SITES reference — Serving static assets from WASM
 - ASSETS_CLI reference — `fastedge-assets` CLI
+- databases-js reference — `fastedge::db/sql` module (`SqlDatabase`, `SqlError`), full query API and examples
 - js-runtime reference — Full `crypto.subtle` operation matrix, Node.js crypto polyfill limitations, SAML/XMLDSig guidance
