@@ -153,11 +153,13 @@ interface TestResult {
 
 **CDN / proxy-wasm only.** Executes a complete request/response lifecycle through all hooks. Object-based wrapper around the runner's low-level `callFullFlow` method.
 
+As on the edge, no hook sees HTTP/2 pseudo-headers (`:method`, `:path`, `:authority`, `:scheme`); any in `requestHeaders` are dropped before the hooks. Apps read `request.method`, `request.path` etc. instead.
+
 ```typescript
 interface FlowOptions {
   url: string;                                   // required; full URL or "built-in" for local responder
   method?: string;                               // default "GET"
-  requestHeaders?: Record<string, string>;       // merged with auto-derived pseudo-headers; pseudo-headers here override
+  requestHeaders?: Record<string, string>;       // request headers; pseudo-headers are dropped
   requestBody?: string;                          // default ""
   properties?: Record<string, unknown>;          // CDN properties to inject, default {}
   enforceProductionPropertyRules?: boolean;      // deprecated and ignored; always applies
