@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 ---
 type: feature
@@ -113,51 +113,4 @@ addEventListener('fetch', (event) => {
 - Environment variables are set in the Gcore dashboard or via the API when creating or updating the FastEdge app.
 - Country-specific origins are configured as environment variables using ISO 3166-1 alpha-2 codes. If no matching variable exists, `BASE_ORIGIN` is used as the fallback.
 - If `BASE_ORIGIN` is not set, the handler returns HTTP 500 with a descriptive error message.
-- SDK dependency: `@gcoredev/fastedge-sdk-js` `^2.7.0` (as of source commit `65909abd5e0da8720eee5166dca4fc559e098eac`).
-
-## Source Material
-
-### FILE: examples/geo-redirect/src/index.js
-
-```js
-import { getEnv } from 'fastedge::env';
-
-async function eventHandler({ request }) {
-  const baseOrigin = getEnv('BASE_ORIGIN');
-
-  if (!baseOrigin) {
-    return new Response('BASE_ORIGIN environment variable is not set', {
-      status: 500,
-    });
-  }
-
-  const countryCode = request.headers.get('geoip-country-code');
-
-  const customOrigin = countryCode ? getEnv(countryCode) : null;
-
-  const redirectOrigin = customOrigin ?? baseOrigin;
-
-  return Response.redirect(redirectOrigin, 302);
-}
-
-addEventListener('fetch', (event) => {
-  event.respondWith(eventHandler(event));
-});
-```
-
-### FILE: examples/geo-redirect/package.json
-
-```json
-{
-  "name": "fastedge-example-geo-redirect",
-  "version": "1.0.0",
-  "description": "FastEdge JS example: geo-based redirect using env vars",
-  "type": "module",
-  "scripts": {
-    "build": "fastedge-build src/index.js dist/geo-redirect.wasm"
-  },
-  "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0"
-  }
-}
-```
+- SDK dependency: `@gcoredev/fastedge-sdk-js` `^2.8.0` (as of source commit `38cf3adab5a618a9ec2bb65eff9021969f24c45f`).

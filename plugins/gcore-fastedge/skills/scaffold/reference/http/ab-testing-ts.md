@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 ---
@@ -29,7 +29,7 @@ No additional npm dependencies beyond the base skeleton. Uses the `fastedge::env
 ```json
 {
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```
@@ -176,6 +176,19 @@ For each test in `testConfig`:
 3. Walk variants in order; assign the first variant whose cumulative range `[start, end)` contains `xidPercentage`.
 4. Set request header `ab-test-<testName>: <variant>` for the matched variant.
 
+### Known xid edge cases
+
+Two `xid` values produce no variant assignment (no `ab-test-*` headers are set for the affected test):
+
+| Scenario | xid value | xidPercentage | Outcome |
+|---|---|---|---|
+| `Math.random()` returns exactly `0` | `""` (empty — `"0".slice(1,5)` strips the leading digit, leaving `""`) | `NaN` | `NaN >= start` is always `false`; no variant matched |
+| Cookie contains `1.0` (valid per regex) | `"1.0"` | `100` | Last bucket ends at exactly `100`; condition `100 < 100` is `false`; no variant matched |
+
+Both cases are silent — the request is forwarded without the corresponding `ab-test-<testName>` header. The origin must handle missing variant headers gracefully.
+
+The random `xid` path (`Math.random()`) cannot produce `1.0` because `Math.random()` returns values in `[0, 1)`. The `1.0` edge case can only occur if a cookie was set externally with that value. The empty-string edge case occurs with probability effectively 0 in practice (requires `Math.random()` to return exactly `0`).
+
 ### `testConfig` structure
 
 ```javascript
@@ -207,6 +220,7 @@ Output: [xid: string, headers: Headers]
 - If not found: generates `randomXid = Math.random().toString().slice(1, 5)`; returns `[randomXid, newHeaders]`.
 - Cookie regex pattern: `/(?:^|;) *x-fastedge-abid=((0|1|)\.\d+) *(?:;|$)/u`
 - Cookie strip pattern: `/x-fastedge-abid=[^;]+;?\s*/gu`
+- When `Math.random()` returns `0`, `randomXid` is `""` (empty string) — see xid edge cases above.
 
 ### `forceWeightsToPercentages(testValues)`
 
@@ -230,6 +244,7 @@ Output: Headers
 - Returns a new `Headers` object with `ab-test-<testName>` headers set per variant assignment.
 - Uses cumulative bucket range `[start, end)` for selection; first matching variant wins.
 - Does not mutate `reqHeaders`; constructs a new `Headers` instance.
+- If `xid` yields `NaN` or `100` for `xidPercentage`, no `ab-test-*` header is set for that test dimension.
 
 ## Error Conditions
 
@@ -237,6 +252,7 @@ Output: Headers
 |---|---|
 | `OUTBOUND_URL` unset or blank | `500 OUTBOUND_URL environment variable is not configured` |
 | Outbound fetch failure | Propagates fetch error (unhandled — caller receives rejected promise) |
+| `xid` is `""` or `"1.0"` | No `ab-test-*` headers set; request forwarded without variant assignment (silent) |
 
 ## Build Notes
 
@@ -252,121 +268,3 @@ Output: Headers
 - fastedge-sdk-js SDK reference
 - http-base skeleton
 - FastEdge build CLI reference
-
-## Source Material
-
-### FILE: examples/ab-testing/src/index.js
-
-```js
-import { getEnv } from 'fastedge::env';
-
-const testConfig = {
-  logo: [
-    { variant: 'hops', weight: 50 },
-    { variant: 'bottle', weight: 50 },
-  ],
-  font: [
-    { variant: 'exo2', weight: 40 },
-    { variant: 'gloria', weight: 65 },
-    { variant: 'standard', weight: 45 },
-  ],
-};
-
-async function eventHandler({ request }) {
-  const [xid, slicedHeaders] = sliceAbTestIdFromCookie(request);
-
-  const headers = createAbTestHeaders(slicedHeaders, testConfig, xid);
-
-  // This is the URL of the outbound service - i.e. could be a url to your origin
-  // e.g. https://template-invoice-ab-test-123456.fastedge.cdn.gc.onl/
-  const outboundUrl = getEnv('OUTBOUND_URL');
-  if (!outboundUrl || !String(outboundUrl).trim()) {
-    return new Response('OUTBOUND_URL environment variable is not configured', {
-      status: 500,
-    });
-  }
-
-  const response = await fetch(outboundUrl, { headers });
-
-  // Request/Response Headers are immutable, so we need to create a new Headers object
-  const resHeaders = new Headers(response.headers);
-  resHeaders.set(
-    'set-cookie',
-    `x-fastedge-abid=${xid}; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Lax;`,
-  );
-
-  return new Response(response.body, {
-    status: response.status,
-    headers: resHeaders,
-  });
-}
-
-addEventListener('fetch', (event) => {
-  event.respondWith(eventHandler(event));
-});
-
-const sliceAbTestIdFromCookie = ({ headers: reqHeaders }) => {
-  // Request/Response Headers are immutable, so we need to create a new Headers object
-  const headers = new Headers(reqHeaders);
-  const cookie = headers.get('cookie') || '';
-  // Read the existing `xid` cookie value.
-  const xid = (cookie.match(/(?:^|;) *x-fastedge-abid=((0|1|)\.\d+) *(?:;|$)/u) || [])[1];
-  if (xid) {
-    // Request contains A/B cookie, hide it from the origin
-    const newCookie = cookie.replace(/x-fastedge-abid=[^;]+;?\s*/gu, '');
-    if (newCookie) {
-      headers.set('cookie', newCookie);
-    } else {
-      headers.delete('cookie');
-    }
-    return [xid, headers];
-  }
-  const randomXid = `${Math.random()}`.slice(1, 5);
-  // Request does not contain A/B cookie, return random number
-  return [randomXid, headers];
-};
-
-const forceWeightsToPercentages = (testValues) => {
-  const total = testValues.reduce((acc, { weight }) => acc + weight, 0);
-  return testValues.map(({ variant, weight }) => ({
-    variant,
-    percentage: (weight / total) * 100,
-  }));
-};
-
-const createAbTestHeaders = (reqHeaders, testConfig, xid) => {
-  const headers = new Headers(reqHeaders);
-  for (const testName of Object.keys(testConfig)) {
-    const xidPercentage = Number.parseFloat(xid) * 100;
-    const testValues = forceWeightsToPercentages(testConfig[testName]);
-    let start = 0;
-    for (const { variant, percentage } of testValues) {
-      const end = start + percentage;
-      if (xidPercentage >= start && xidPercentage < end) {
-        headers.set(`ab-test-${testName}`, variant);
-        break;
-      }
-      start = end;
-    }
-  }
-  return headers;
-};
-```
-
-### FILE: examples/ab-testing/package.json
-
-```json
-{
-  "name": "fastedge-example-ab-testing",
-  "version": "1.0.0",
-  "description": "FastEdge JS example: cookie-based A/B testing",
-  "type": "module",
-  "main": "src/index.js",
-  "scripts": {
-    "build": "fastedge-build src/index.js dist/ab-testing.wasm"
-  },
-  "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0"
-  }
-}
-```

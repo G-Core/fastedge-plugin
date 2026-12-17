@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 ---
@@ -111,7 +111,7 @@ Build script from `package.json`:
 
 - Entry point: `src/index.js`
 - Output: `dist/kv-store-basic.wasm`
-- SDK dependency: `@gcoredev/fastedge-sdk-js` `^2.7.0`
+- SDK dependency: `@gcoredev/fastedge-sdk-js` `^2.8.0`
 - Module type: `"type": "module"` (ESM)
 
 ## Constraints
@@ -127,47 +127,3 @@ Build script from `package.json`:
 - fastedge-sdk-js SDK reference
 - FastEdge app configuration (store attachment)
 - BUILD_CLI reference (fastedge-build options)
-
-## Source Material
-
-### FILE: examples/kv-store-basic/src/index.js
-
-```js
-import { KvStore } from 'fastedge::kv';
-
-async function eventHandler(event) {
-  try {
-    const myStore = KvStore.open('kv-store-name-as-defined-on-app');
-    const entry = await myStore.getEntry('key');
-
-    if (entry === null) {
-      return new Response('Key not found', { status: 404 });
-    }
-
-    return new Response(`The KV Store responded with: ${await entry.text()}`);
-  } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
-  }
-}
-
-addEventListener('fetch', (event) => {
-  event.respondWith(eventHandler(event));
-});
-```
-
-### FILE: examples/kv-store-basic/package.json
-
-```json
-{
-  "name": "fastedge-example-kv-store-basic",
-  "version": "1.0.0",
-  "description": "FastEdge JS example: simple KV Store get operation",
-  "type": "module",
-  "scripts": {
-    "build": "fastedge-build src/index.js dist/kv-store-basic.wasm"
-  },
-  "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0"
-  }
-}
-```

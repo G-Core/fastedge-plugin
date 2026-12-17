@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 # FastEdge JavaScript Quickstart
@@ -113,6 +113,8 @@ Build using a config file:
 ```bash
 npx fastedge-build --config .fastedge/build-config.js
 ```
+
+Running `npx fastedge-build -c` with no path uses the default config file location.
 
 Deploy the resulting `.wasm` binary via the Gcore panel or the FastEdge REST API. See the deploy skill for guided deployment steps.
 
@@ -272,7 +274,7 @@ Default prompt values:
 | Is your site a single page application? | No |
 | Path to your SPA entrypoint (SPA only) | `./index.html` |
 
-The public directory must exist and must not be empty; otherwise the wizard exits with an error. Files written:
+The public directory must exist and must not be empty; otherwise the wizard exits with an error. If the SPA entrypoint does not exist inside the public directory, the wizard prints a warning and continues without an SPA entrypoint. Files written:
 
 | File | Purpose |
 | --- | --- |

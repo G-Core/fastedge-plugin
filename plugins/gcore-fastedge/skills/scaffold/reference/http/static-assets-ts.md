@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 ---
@@ -311,11 +311,11 @@ footer a {
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0",
-    "hono": "^4.13.5"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0",
+    "hono": "^4.13.18"
   },
   "devDependencies": {
-    "npm-run-all2": "^9.0.2"
+    "npm-run-all2": "^9.0.4"
   }
 }
 ```
@@ -347,9 +347,9 @@ Additions over `http-base`:
 
 | Package | Type | Version |
 |---|---|---|
-| `@gcoredev/fastedge-sdk-js` | runtime | `^2.7.0` |
-| `hono` | runtime | `^4.13.5` |
-| `npm-run-all2` | devDependency | `^9.0.2` |
+| `@gcoredev/fastedge-sdk-js` | runtime | `^2.8.0` |
+| `hono` | runtime | `^4.13.18` |
+| `npm-run-all2` | devDependency | `^9.0.4` |
 
 ## Key API Patterns
 

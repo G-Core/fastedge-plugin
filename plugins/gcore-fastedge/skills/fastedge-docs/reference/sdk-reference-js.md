@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-17
 -->
 
 # JavaScript SDK Reference (`@gcoredev/fastedge-sdk-js`)
@@ -366,6 +366,12 @@ async function purgeUsers(event) {
   return Response.json({ purged: deleted });
 }
 ```
+
+---
+
+### Databases — `fastedge::db/sql`
+
+The `fastedge::db/sql` module gives an application access to a SQL database bound to it. It exports `SqlDatabase` (the connection handle) and `SqlError` (the typed error class). For the full reference — including types, error handling, query methods, and examples — see the databases-js reference.
 
 ---
 
@@ -1200,4 +1206,5 @@ app.fire();  // <- FastEdge-specific: replaces export default
 - INIT_CLI reference — `fastedge-init` CLI
 - STATIC_SITES reference — Serving static assets from WASM
 - ASSETS_CLI reference — `fastedge-assets` CLI
+- databases-js reference — `fastedge::db/sql` module reference
 - js-runtime reference — Full `crypto.subtle` operation matrix, Node.js crypto polyfill limitations, SAML/XMLDSig guidance
