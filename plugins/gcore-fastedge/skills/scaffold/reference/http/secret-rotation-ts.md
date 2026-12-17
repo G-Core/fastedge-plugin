@@ -195,7 +195,7 @@ This shape is the diagnostic surface for verifying that rotation is working corr
 
 ## Constraints
 
-- `slot` must be a non-negative finite integer. Floats, `NaN`, `Infinity`, and negative values are invalid.
+- `slot` is read with `Number.parseInt(slotHeader, 10)` and accepted when `Number.isFinite(slot) && slot >= 0`. `NaN`, `Infinity` and negative values are rejected. `parseInt` reads a leading integer, so `1.5` is read as `1` and `12abc` as `12`.
 - `getSecretEffectiveAt` returns `null` if no slot exists that is `<=` the supplied value.
 - `getSecret` and `getSecretEffectiveAt` are synchronous — no `await` required.
 - Module specifier is `fastedge::secret` (double colon, not a scoped npm package).

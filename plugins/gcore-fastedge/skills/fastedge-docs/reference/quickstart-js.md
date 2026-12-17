@@ -156,7 +156,7 @@ KvStoreInstance.bfExists(key: string, value: string): boolean
 
 ### Cache
 
-The `fastedge::cache` module provides a POP-local key/value store with TTL and atomic counter primitives. Unlike `fastedge::kv`, which is globally replicated across all data centers, the cache is strongly consistent within a single point of presence and invisible to other POPs — suited for request-time state such as rate limiting, hit counters, and response memoisation where low latency within a POP matters more than global durability.
+The `fastedge::cache` module provides a POP-local key/value store with TTL and atomic counter primitives. Unlike `fastedge::kv`, which is globally replicated across all data centers, cache entries live in a single point of presence and are not visible to other POPs — suited for request-time state such as rate limiting, hit counters, and response memoisation where low latency within a POP matters more than global durability.
 
 ```
 Cache.get(key: string): Promise<CacheEntry | null>

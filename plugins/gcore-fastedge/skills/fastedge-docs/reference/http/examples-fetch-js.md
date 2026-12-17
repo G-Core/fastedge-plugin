@@ -28,7 +28,7 @@ fetch(url: string, options?: RequestInit): Promise<Response>
 | `url` | `string` | Yes | Absolute URL of the downstream resource |
 | `options` | `RequestInit` | No | Standard fetch init object (method, headers, body, etc.) |
 
-**Returns**: `Promise<Response>` — resolves to a `Response` object.
+**Returns**: `Promise<Response>`.
 
 ---
 
@@ -59,34 +59,11 @@ addEventListener('fetch', (event) => {
 
 **Build command**: `fastedge-build src/index.js dist/outbound-fetch.wasm`
 
-**Module format**: ESM (`"type": "module"` in `package.json`). CommonJS `require()` is not supported.
+**Module format**: ESM (`"type": "module"` in `package.json`).
 
 ---
 
 ### Constraints
 
-- Only **absolute URLs** are supported. Relative URLs are not valid.
-- The runtime handles DNS resolution and connection management; no direct socket access is available.
 - `fetch()` is available globally within the handler scope — no explicit import required.
-- Module format: **ESM** (`"type": "module"` in `package.json`). CommonJS `require()` is not supported.
-
----
-
-### Response Handling
-
-The returned `Response` object supports standard properties:
-
-| Property/Method | Type | Description |
-|----------------|------|-------------|
-| `response.status` | `number` | HTTP status code |
-| `response.headers` | `Headers` | Response headers |
-| `response.text()` | `Promise<string>` | Body as text |
-| `response.json()` | `Promise<any>` | Body parsed as JSON |
-| `response.arrayBuffer()` | `Promise<ArrayBuffer>` | Raw body bytes |
-
----
-
-### Error Conditions
-
-- Network failures (unreachable host, DNS failure) cause the `fetch()` promise to reject. Unhandled rejections result in a 500 response to the client.
-- No timeout configuration is exposed in source material; assume runtime-level limits apply.
+- Module format: ESM (`"type": "module"` in `package.json`).
