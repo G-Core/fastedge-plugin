@@ -131,7 +131,7 @@ Only `execute_on_edge` was measured; the shield tier is unverified.
 | `request.path` or `request.query` written as well as `request.url`/`request.host` | Applied to the new address | Not measured |
 | Response headers added in the same `onRequestHeaders` | Still reach the client | Not measured |
 
-The before-cache behaviour is intended. An app that reroutes before cache must not rely on its own later hooks for that request: their headers, body changes and logs never happen. To reroute and keep the later hooks, do the write in `onRequestHeaders` after cache.
+A before-cache upstream rewrite skips all later hooks for that request, so do not rely on their headers, body changes, or logs. If the rewrite only needs to run on cache misses, do it in `onRequestHeaders` after cache to keep the later hooks. On a cache hit, the cached response is served without running the rewrite.
 
 In the later hooks after an after-cache reroute, `request.path` and `request.query` read the rewritten values; `request.host` still reads the client's host.
 
