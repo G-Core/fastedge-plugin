@@ -39,7 +39,7 @@ updated: <YYYY-MM-DD>
 
 - **All code blocks must use fenced code blocks** with an appropriate language tag (e.g., ` ```ts `, ` ```json `, ` ```bash `). Never include raw unfenced code — it renders poorly and is inconsistent with other reference pages.
 - **Inline code containing backticks** (e.g., template literals) must use double-backtick spans (``` `` `template ${expr}` `` ```) so the inner backticks render correctly.
-- In "Files to Create" and "Source Material" sections, wrap each file's contents in its own fenced code block with the correct language tag.
+- In the "Files to Create" section, wrap each file's contents in its own fenced code block with the correct language tag.
 
 ## General extraction rules
 
@@ -57,6 +57,7 @@ updated: <YYYY-MM-DD>
 
 ## What to exclude
 
+- A "Source Material" section or any other appendix that repeats the example's files; "Files to Create" already carries their complete contents, and the output ends with Build Notes
 - The base skeleton files themselves (those come from the base skeleton blueprint)
 - README content
 - Test files

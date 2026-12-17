@@ -20,5 +20,6 @@ source_example: FastEdge-sdk-js/examples/cache-purge
 - Preserve the `?action=seed|purge-prefix|purge` router, with `prefix` from `?prefix=`, and the seed data across the `user:` and `product:` namespaces, so the blueprint compiles as a single working app the user can curl against
 - Preserve the top-level `try/catch` in the handler — Cache validation errors throw synchronously, host errors arrive as rejections; both must be caught
 - Call out that both operations affect only this application's keys, and that the cache is POP-local: purging in one data center does not affect other POPs
+- Error Handling: the handler is an `async` function, so a synchronous throw inside it becomes a rejection of the returned Promise. Explain the top-level `try/catch` as turning both kinds of failure (validation errors thrown before the first `await`, host errors arriving as rejections) into one JSON 500. Do not claim a synchronous error cannot be caught by `.catch()` on the returned Promise
 - If `.fastedge/build-config.js` exists, include it in Build Notes
 - "When to Use" hint: user wants to invalidate many cached entries at once (a namespace by prefix, or everything) without knowing each key

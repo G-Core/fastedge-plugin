@@ -16,7 +16,7 @@ The build pipeline uses [Wizer](https://github.com/bytecodealliance/wizer) for p
 This means:
 
 - `createStaticServer` **must** be called at module top level, not inside a function or event handler.
-- The asset manifest must be available before `fastedge-build` runs.
+- The asset manifest must exist before the entry point is compiled. For `type: 'static'` builds the build generates it before the compilation pipeline runs.
 - Any file not included in the manifest at build time cannot be served at runtime.
 
 ## Quick Start Workflow

@@ -204,9 +204,9 @@ Iterates each test in `testConfig`, maps `xid * 100` into the normalized variant
 - **Caching**: Variant headers on the upstream request will cause cache misses if the CDN or origin caches by request headers. Ensure cache keys or `Vary` headers account for `ab-test-*` headers.
 - **Cookie scope**: `Path=/` means the cookie applies site-wide. `SameSite=Lax` prevents cross-site cookie sending while allowing top-level navigation.
 - **Variant consistency**: Consistency is guaranteed only while the cookie persists. Clearing cookies resets variant assignment.
-- **`xid` range**: `Math.random()` can return `0` but not `1`. `slice(1, 5)` on `"0.473..."` yields `".473"` — always a 4-character string starting with `.`.
+- **`xid` range**: `Math.random()` can return `0` but not `1`. `slice(1, 5)` on `"0.473..."` yields `".473"`. A result of exactly `0` gives `""`, and a very small value such as `1e-7` stringifies in exponential notation and slices to `"e-7"`. `Number.parseFloat` of either is `NaN`, so a generated `xid` is not always a 4-character string starting with `.`.
 - **Empty cookie after strip**: If `x-fastedge-abid` was the only cookie, the `cookie` header is deleted entirely rather than set to an empty string.
-- **Last variant not assigned**: If `xid * 100` falls exactly at or beyond the sum of all normalized percentages (due to floating-point rounding), no variant header is set for that test. In practice this is extremely rare given `xid` is always `< 1`.
+- **No variant assigned**: If `xid * 100` falls at or beyond the sum of all normalized percentages (due to floating-point rounding), no variant header is set for that test. The same happens when `xid` parses as `NaN` (the `""` and `"e-7"` cases above), because every bucket comparison fails. A generated `xid` is otherwise `< 1`, but the inbound cookie pattern also accepts values such as `1.0`; that gives a percentage of `100`, which no bucket contains, so no variant header is set.
 
 ---
 

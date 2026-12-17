@@ -227,8 +227,8 @@ For both direct and config-driven builds, the compilation pipeline executes thes
 
 1. **Input validation** — input must be an existing file; output path must end in `.wasm`; output parent directory is created if it does not exist
 2. **Syntax / type check** — `.js`/`.cjs`/`.mjs` files checked with Node; `.ts`/`.tsx`/`.jsx` files checked with the project's TypeScript (must be installed)
-3. **esbuild** — bundles the JS/TS entry point into a single file; handles TypeScript transpilation if `tsConfigPath` is set
-4. **Regex precompilation** — transforms Unicode regex patterns for compatibility with the SpiderMonkey engine
+3. **esbuild** — bundles the JS/TS entry point into a single file
+4. **Regex precompilation** — rewrites regular expression literals and compiles them during initialization rather than on the first request
 5. **Wizer** — pre-initializes the StarlingMonkey runtime with the bundled code
 6. **JCO (componentNew)** — wraps the result into a WebAssembly Component Model binary
 7. **Package metadata** (`addWasmMetadata`) — added to the component
