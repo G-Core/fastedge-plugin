@@ -23,3 +23,5 @@ source_example: FastEdge-sdk-js/examples/cache-purge
 - Error Handling: the handler is an `async` function, so a synchronous throw inside it becomes a rejection of the returned Promise. Explain the top-level `try/catch` as turning both kinds of failure (validation errors thrown before the first `await`, host errors arriving as rejections) into one JSON 500. Do not claim a synchronous error cannot be caught by `.catch()` on the returned Promise
 - If `.fastedge/build-config.js` exists, include it in Build Notes
 - "When to Use" hint: user wants to invalidate many cached entries at once (a namespace by prefix, or everything) without knowing each key
+- Keep `package.json` exactly as in the example, including `"build": "fastedge-build src/index.js dist/cache-purge.wasm"`; the example has no `.fastedge/build-config.js`, so do not switch to `fastedge-build -c`
+- Describe `purge` and `purgePrefix` only as the example's README and comments do (delete every key, or keys with a prefix, owned by this application, and resolve with the count); do not describe how the host implements them

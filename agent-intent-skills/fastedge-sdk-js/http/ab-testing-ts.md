@@ -19,3 +19,5 @@ source_example: FastEdge-sdk-js/examples/ab-testing
 - Extract variant selection logic (cookie-based, random assignment)
 - Show how response varies by variant and cookie setting for persistence
 - "When to Use" hint: user wants to split traffic between variants, run experiments, or serve different content based on assignment
+- Edge cases, if mentioned, must be exact: a generated `xid` can be `""` (`Math.random()` of `0`) or slice to `"e-7"` (a very small value in exponential notation), and `Number.parseFloat` of either is `NaN`, so no variant is set; the cookie pattern accepts every `1.<digits>` value, which gives a percentage of 100 or more and matches no bucket
+- Cookie stripping only applies to a value the extraction regex matches; a malformed `x-fastedge-abid` stays in the forwarded `cookie` header, so do not say the origin never sees the cookie

@@ -107,7 +107,7 @@ interface BuildConfig {
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `type` | `'http' \| 'static'` | Required in config-driven mode | Build type. Required in config-driven mode. Optional only when using `-i`/`-o` flags. If omitted or invalid in config mode, build exits with "Invalid config type". There is no default — it does not fall back to `'http'`. |
+| `type` | `'http' \| 'static'` | Required in config-driven mode | Build type. Required in config-driven mode. Optional only when using `-i`/`-o` flags. If omitted or invalid in config mode, the CLI prints "Invalid config type" and skips that config (exit code unchanged; 1 only with `--output`). There is no default — it does not fall back to `'http'`. |
 | `entryPoint` | `string` | Yes | Input JavaScript/TypeScript file |
 | `wasmOutput` | `string` | Yes | Output `.wasm` file path; must end in `.wasm` |
 | `tsConfigPath` | `string` | No | Path to `tsconfig.json` for the TypeScript check; not used by esbuild bundling |
