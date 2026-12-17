@@ -145,7 +145,7 @@ In the later hooks after an after-cache reroute, `request.path` and `request.que
 
 ## What local testing cannot prove
 
-`@gcoredev/fastedge-test` runs proxy-wasm filters locally and proves **flow logic** — routing, header manipulation, gate decisions. It cannot prove **host behaviour**: property semantics, header mangling, path non-normalisation, instantiation failures, cache interaction. Every trap on this page passes a local suite green. Confirm host-dependent behaviour on a deployed app attached to a real CDN resource. It runs `onRequestHeaders` before cache only, and has no CDN cache, so the after-cache stage and cache hits can only be checked there.
+`@gcoredev/fastedge-test` runs proxy-wasm filters locally to check **flow logic** such as routing, header manipulation and gate decisions. Local resource tests can also model before-cache behaviour such as discarding custom properties set in `onRequestHeaders` or skipping later hooks after a direct upstream rewrite. The local runner has no CDN cache or separate after-cache stage. Verify cache hits, the after-cache stage and any other host-dependent behaviour your app relies on against a deployed CDN resource.
 
 ---
 
