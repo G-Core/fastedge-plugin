@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # Resources
@@ -38,10 +38,12 @@ A resource is described by one JSON file. The debugger looks for `.fastedge-debu
 An app entry takes these fields:
 
 - `wasm`: the built binary, relative to the resource file. It overrides the wasm of a referenced config.
-- `config`: another project's `fastedge-config.test.json`. The app takes its wasm and dotenv from it. That config's `wasm.path` is relative to that app's project root (the nearest folder with a `Cargo.toml` or `package.json`, and `<workspace>` means that root). Its `dotenv.path` is relative to the config file. Fields set in the resource file win.
+- `config`: another project's `fastedge-config.test.json`. The app takes its wasm and dotenv from it. That config's `wasm.path` is relative to that app's root (the nearest folder with `.fastedge-debug/`, a `Cargo.toml` or a `package.json`, and `<workspace>` means that root). Its `dotenv.path` is relative to the config file. Fields set in the resource file win.
 - `dotenv`: `{ enabled, path }`, overriding the referenced config's dotenv. `path` is relative to the resource file and defaults to the resource file's folder.
 
 The full field-by-field schema is in the TEST_CONFIG reference (resource configuration section).
+
+The example below runs three CDN apps on three hooks and serves files from a folder. Requests under `/api/` go to an HTTP app instead.
 
 ### Example Resource File
 
@@ -78,7 +80,7 @@ The full field-by-field schema is in the TEST_CONFIG reference (resource configu
 
 Each hook is assigned one of:
 
-- an app name string: `"auth"`
+- an app name: `"auth"`
 - an object: `{ "app": "auth", "interruptOnError": false }`
 
 A hook with no app is skipped, and the request passes through it unchanged.
@@ -88,7 +90,7 @@ A hook with no app is skipped, and the request passes through it unchanged.
 - with `interruptOnError: true`, the client gets status 531
 - with `interruptOnError: false`, the request goes on as if the hook had not run
 
-Hooks require CDN (proxy-wasm) apps. Assigning an HTTP app to a hook is a load error.
+Hooks need CDN (proxy-wasm) apps. Assigning an HTTP app to a hook is a load error.
 
 ## Rules
 

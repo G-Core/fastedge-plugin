@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # Server API — REST and WebSocket Endpoints
@@ -1051,6 +1051,7 @@ type ResourceHookResult = HookResult & {
     bodyBase64: string;
   };
   customProperties?: string[];  // Custom properties later hooks of this request may read
+  requestWrites?: [string, string][]; // onRequestHeaders: request.url / host / path / query writes, in order (they reroute the request)
 };
 
 type ResourceHook = { app: string; result: ResourceHookResult };

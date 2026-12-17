@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # Dotenv — Runtime Secrets and Environment Variables
@@ -87,6 +87,23 @@ Instead of a single `.env` with prefixes, use separate files per type. Values in
 | `.env.rsp_headers` | Response headers  | HTTP-WASM only    |
 
 Missing files are skipped.
+
+---
+
+## Secret Slots
+
+A secret can hold several values, one per slot, as on the edge (`secret_slots` in the API). The syntax applies to `.env.secrets` (and to `FASTEDGE_VAR_SECRET_` keys in `.env`):
+
+```
+TOKEN=original_password
+TOKEN@1741790697=new_password
+```
+
+- `NAME=value` sets slot 0.
+- `NAME@SLOT=value` sets slot `SLOT`, a positive integer in plain decimal digits.
+- A plain secret read returns the slot effective now. An effective-at read returns the highest slot not above the requested time.
+- Each slot name has one valid spelling: `NAME@0`, leading zeros, or any other `@` form are invalid and stop the app from loading.
+- CDN apps support slots. HTTP-WASM apps require a `fastedge-run` release with secret-slots support; older releases read `NAME@SLOT` as a secret of that literal name.
 
 ---
 

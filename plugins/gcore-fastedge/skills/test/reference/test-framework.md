@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # FastEdge Test Framework API
@@ -23,7 +23,7 @@ npm install --save-dev @gcoredev/fastedge-test
 
 ```typescript
 import {
-  defineTestSuite, runAndExit, runTestSuite, runFlow, runHttpRequest, loadConfigFile,
+  defineTestSuite, runAndExit, runTestSuite, runFlow, runHttpRequest, loadConfigFile, runConfig,
   mockOrigins, createStores, createResource,
   assertRequestHeader, assertNoRequestHeader, assertResponseHeader, assertNoResponseHeader,
   assertFinalStatus, assertFinalHeader, assertReturnCode,
@@ -231,6 +231,46 @@ runner.execute({
 })
 // Returns: { status: number, headers: Record<string, string>, body: string, logs: LogEntry[] }
 ```
+
+---
+
+### `runConfig(configPath: string, options?: RunConfigOptions): Promise<FullFlowResult | HttpResponse>`
+
+Runs a config file (a debugger fixture) as the debugger does, and cleans up before it returns. The runner comes from the file's own `wasm.path`, `dotenv`, `client`, `edge` and `dc` settings. A CDN config's request runs with its `properties` and `origin` and returns a `FullFlowResult`; an HTTP config's runs through `runHttpRequest` and returns an `HttpResponse`. Throws if the file has no `wasm.path`, or if its wasm is not the kind of app the file describes.
+
+```typescript
+interface RunConfigOptions {
+  stores?: false | TestStores;
+  appType?: "proxy-wasm" | "http-wasm";
+}
+
+// Overloads — appType narrows the return type at compile time:
+function runConfig(configPath: string, options: RunConfigOptions & { appType: "proxy-wasm" }): Promise<FullFlowResult>;
+function runConfig(configPath: string, options: RunConfigOptions & { appType: "http-wasm" }): Promise<HttpResponse>;
+function runConfig(configPath: string, options?: RunConfigOptions): Promise<FullFlowResult | HttpResponse>;
+```
+
+| Option | Type | Description |
+|--------|------|-------------|
+| `appType` | `"proxy-wasm" \| "http-wasm"` | States which kind of app the test expects; narrows the return type; throws if the file is the other kind |
+| `stores` | `false \| TestStores` | Pass an instance to share state, or `false` to disable; default is a fresh instance seeded from `fixtures/stores/`, closed after the run |
+
+Each fixture carries its own settings, so tests of different fixtures need no shared runner:
+
+```typescript
+import test from "node:test";
+import { runConfig, assertFinalStatus, assertFinalHeader } from "@gcoredev/fastedge-test/test";
+
+const fixture = (name) => new URL(`../fixtures/${name}.test.json`, import.meta.url).pathname;
+
+test("png is converted", async () => {
+  const result = await runConfig(fixture("png-converted"), { appType: "proxy-wasm" });
+  assertFinalStatus(result, 200);
+  assertFinalHeader(result, "content-type", "image/avif");
+});
+```
+
+Use `defineTestSuite` for tests written in code without fixture files.
 
 ---
 

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-test
-      ref: v0.3.1
-      commit: ccc68985ba8dcb688c077c04f2a3762ee34f944d
-      updated: 2026-11-23
+      ref: v0.4.3
+      commit: ef9a78344178822192c62f96b0cbac93d8b89219
+      updated: 2026-12-17
 -->
 
 # FastEdge Visual Debugger
@@ -167,7 +167,7 @@ Because importing the module already starts the server, prefer setting `PORT` be
 | `PORT` | `number` | `5179` | Preferred port for the HTTP server. See Port Configuration. |
 | `PROXY_RUNNER_DEBUG` | `"1"` | unset | Set to `1` to enable verbose debug logging for WebSocket and runner activity. |
 | `VSCODE_INTEGRATION` | `"true"` | unset | Set to `true` when running inside the VSCode extension; enables workspace WASM detection. |
-| `WORKSPACE_PATH` | `string` | unset | Workspace root; base for `.fastedge-debug/` files and dotenv paths. Set by the CLI. |
+| `WORKSPACE_PATH` | `string` | unset | Workspace root: the limit on every path the server reads, and where resource files live. Set by the CLI. |
 | `FASTEDGE_APP_ROOT` | `string` | the workspace root | App root inside the workspace: `.fastedge-debug/` (port file, `app.wasm`, the single-app config), `<workspace>` paths and the default dotenv folder. Set by the VSCode extension; ignored when outside `WORKSPACE_PATH`. |
 | `FASTEDGE_RUN_PATH` | `string` | unset | Override the path to the `fastedge-run` binary used to execute WASM modules. |
 | `FASTEDGE_BIND_HOST` | `string` | `"127.0.0.1"` | Interface the server binds to. Non-loopback values require explicit opt-in. |
@@ -217,7 +217,7 @@ curl http://127.0.0.1:5179/health
 
 The server writes the bound port to `.fastedge-debug/.debug-port` under the app root (`FASTEDGE_APP_ROOT`, else `WORKSPACE_PATH`, else the current working directory), and deletes the file on shutdown.
 
-The file holds the port, a colon, then a hash used by the VSCode extension. To extract just the port:
+The file format is `PORT:SHA256_HASH` — the decimal port number, a colon, then the hex-encoded SHA-256 of the session token (used by the VSCode extension to verify server identity before reuse). To extract just the port:
 
 ```js
 import fs from "node:fs";
