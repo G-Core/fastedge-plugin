@@ -94,8 +94,10 @@ jobs:
 
       - name: Exit early if no changes
         if: steps.detect.outputs.changed == 'false' && inputs.force != true
+        env:
+          LAST_TAG: ${{ steps.detect.outputs.last_tag }}
         run: |
-          echo "No reference doc changes since ${{ steps.detect.outputs.last_tag }} — skipping release."
+          echo "No reference doc changes since ${LAST_TAG} — skipping release."
           exit 0
 
       - name: Setup Node.js
@@ -124,8 +126,9 @@ jobs:
       - name: Bump version
         if: steps.detect.outputs.changed == 'true' || inputs.force == true
         id: bump
+        env:
+          BUMP_TYPE: ${{ inputs.bump_type || 'patch' }}
         run: |
-          BUMP_TYPE="${{ inputs.bump_type || 'patch' }}"
           NEW_VERSION=$(bash scripts/bump-version.sh "$BUMP_TYPE")
           echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
           echo "Bumped to v${NEW_VERSION} (${BUMP_TYPE})"
@@ -134,8 +137,8 @@ jobs:
         if: steps.detect.outputs.changed == 'true' || inputs.force == true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          VERSION="${{ steps.bump.outputs.version }}"
           BRANCH="release/v${VERSION}"
 
           git checkout -b "$BRANCH"
@@ -158,8 +161,8 @@ jobs:
         if: steps.detect.outputs.changed == 'true' || inputs.force == true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          VERSION="${{ steps.bump.outputs.version }}"
           gh release create "v${VERSION}" \
             --title "v${VERSION}" \
             --generate-notes
@@ -193,8 +196,8 @@ jobs:
         if: steps.detect.outputs.changed == 'true' || inputs.force == true
         env:
           GH_TOKEN: ${{ steps.mcp-token.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          VERSION="${{ steps.bump.outputs.version }}"
           ARTIFACT_BASE="https://github.com/G-Core/fastedge-plugin/releases/download/v${VERSION}/fastedge-reference-docs-v${VERSION}.tar.gz"
           jq -n \
             --arg version "$VERSION" \
@@ -210,8 +213,8 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
         run: |
-          VERSION="${{ steps.bump.outputs.version }}"
           BRANCH="release/v${VERSION}"
           gh pr create \
             --title "release: v${VERSION}" \
