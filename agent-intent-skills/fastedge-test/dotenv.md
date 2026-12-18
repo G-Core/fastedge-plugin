@@ -37,7 +37,9 @@ A single, authoritative reference for the dotenv injection mechanism. This file 
    - Same key in `.env` and a type-split file: `.env` wins
    - Do not invent other priority levels: there is no `RunnerConfig` env-var field and no `fastedge-config.test.json` fallback
 
-6. **Gitignore guidance** — commit `.env.example`, gitignore `.env` and `.env.*` (except `.env.example`)
+6. **Secret slots** — `NAME@SLOT=value` sets slot `SLOT` (a positive integer in plain digits); a bare `NAME=value` is slot 0. `NAME@0`, leading zeros and any other `@` form are INVALID and stop the app from loading — never describe `NAME@0` as valid. Keep the CDN / HTTP-WASM support note from the source.
+
+7. **Gitignore guidance** — commit `.env.example`, gitignore `.env` and `.env.*` (except `.env.example`)
 
 ## What to exclude
 - Config schema fields (belongs in the test config reference)

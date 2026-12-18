@@ -20,7 +20,7 @@ source_example: FastEdge-sdk-js/examples/kv-store
 
 ## When to Use
 
-Use this blueprint when the user needs to read from or write to a key-value store at the edge. Common use cases: caching, session storage, feature flags, configuration data, bloom filter checks, sorted set queries.
+Use this blueprint when the user needs to read from a key-value store at the edge. Common use cases: caching, session storage, feature flags, configuration data, bloom filter checks, sorted set queries.
 
 ## Dependencies to Add
 
@@ -267,8 +267,8 @@ The example app routes all KV operations via URL query parameters:
 
 | Parameter | Required for | Type | Description |
 |-----------|-------------|------|-------------|
-| `action` | all | `'get' \| 'scan' \| 'zscan' \| 'zrange' \| 'bfExists'` | Operation to perform. Defaults to `'get'` if omitted |
-| `store` | all | `string` | Name of the KV store to open |
+| `action` | optional | `'get' \| 'scan' \| 'zscan' \| 'zrange' \| 'bfExists'` | Operation to perform. Defaults to `'get'` if omitted |
+| `store` | all actions | `string` | Name of the KV store to open |
 | `key` | `get`, `zrange`, `zscan`, `bfExists` | `string` | Key to operate on |
 | `match` | `scan`, `zscan` | `string` | Glob pattern for key/value matching |
 | `min` | `zrange` | `string` (parsed as float) | Minimum score bound |
