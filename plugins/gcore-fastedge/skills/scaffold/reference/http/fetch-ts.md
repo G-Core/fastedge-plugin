@@ -12,7 +12,7 @@ app_type: http
 languages: [typescript, javascript]
 capabilities: [fetch]
 base_skeleton: http-base
-source_example: FastEdge-sdk-js/examples/downstream-fetch
+source_example: FastEdge-sdk-js/examples/outbound-fetch
 ---
 
 # Feature: Downstream Fetch (HTTP JavaScript)
