@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 # JavaScript SDK Reference (`@gcoredev/fastedge-sdk-js`)
@@ -383,6 +383,12 @@ import { readFileSync } from "fastedge::fs";
 // Runs at build time — embeds file bytes into the binary
 const html = readFileSync("./public/index.html");  // Uint8Array
 ```
+
+---
+
+### Databases — `fastedge::db/sql`
+
+The `fastedge::db/sql` module (`SqlDatabase`, `SqlError`) gives an application access to a Database bound to it. The full reference for this module — including types, error handling, and examples — is in the databases-js reference.
 
 ---
 
@@ -1200,4 +1206,5 @@ app.fire();  // <- FastEdge-specific: replaces export default
 - INIT_CLI reference — `fastedge-init` CLI
 - STATIC_SITES reference — Serving static assets from WASM
 - ASSETS_CLI reference — `fastedge-assets` CLI
+- databases-js reference — `fastedge::db/sql` module (`SqlDatabase`, `SqlError`), full types, error handling, and examples
 - js-runtime reference — Full `crypto.subtle` operation matrix, Node.js crypto polyfill limitations, SAML/XMLDSig guidance

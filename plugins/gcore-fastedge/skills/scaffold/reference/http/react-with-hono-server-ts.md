@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 ---
@@ -34,30 +34,30 @@ Over `http-base`, add the following to `package.json`.
 
 **Runtime dependencies:**
 ```json
-"@gcoredev/fastedge-sdk-js": "^2.7.0",
-"hono": "^4.13.5",
-"react": "^19.1.1",
-"react-dom": "^19.1.1"
+"@gcoredev/fastedge-sdk-js": "^2.8.0",
+"hono": "^4.13.18",
+"react": "^19.3.1",
+"react-dom": "^19.3.1"
 ```
 
 **Dev dependencies:**
 ```json
-"@eslint/js": "^9.36.0",
-"@hono/node-server": "^1.19.15",
-"@types/node": "^24.6.0",
-"@types/react": "^19.1.16",
-"@types/react-dom": "^19.1.9",
-"@vitejs/plugin-react": "^5.0.4",
-"eslint": "^9.36.0",
+"@eslint/js": "^9.39.5",
+"@hono/node-server": "^2.1.7",
+"@types/node": "^24.19.2",
+"@types/react": "^19.3.0",
+"@types/react-dom": "^19.3.0",
+"@vitejs/plugin-react": "^5.2.0",
+"eslint": "^9.39.5",
 "eslint-plugin-react-hooks": "^5.2.0",
-"eslint-plugin-react-refresh": "^0.4.22",
-"globals": "^16.4.0",
-"npm-run-all2": "^9.0.2",
+"eslint-plugin-react-refresh": "^0.4.26",
+"globals": "^16.5.0",
+"npm-run-all2": "^9.0.4",
 "ts-node": "^10.9.2",
-"tsx": "^4.22.4",
+"tsx": "^4.23.15",
 "typescript": "~5.9.3",
-"typescript-eslint": "^8.45.0",
-"vite": "^8.1.0"
+"typescript-eslint": "^8.72.2",
+"vite": "^8.3.8"
 ```
 
 ---
@@ -124,28 +124,28 @@ Script semantics:
     "preview": "vite preview"
   },
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.7.0",
-    "hono": "^4.13.5",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0",
+    "hono": "^4.13.18",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.36.0",
-    "@hono/node-server": "^1.19.15",
-    "@types/node": "^24.6.0",
-    "@types/react": "^19.1.16",
-    "@types/react-dom": "^19.1.9",
-    "@vitejs/plugin-react": "^5.0.4",
-    "eslint": "^9.36.0",
+    "@eslint/js": "^9.39.5",
+    "@hono/node-server": "^2.1.7",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "eslint-plugin-react-refresh": "^0.4.22",
-    "globals": "^16.4.0",
-    "npm-run-all2": "^9.0.2",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "globals": "^16.5.0",
+    "npm-run-all2": "^9.0.4",
     "ts-node": "^10.9.2",
-    "tsx": "^4.22.4",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.45.0",
-    "vite": "^8.1.0"
+    "typescript-eslint": "^8.72.2",
+    "vite": "^8.3.8"
   }
 }
 ```
