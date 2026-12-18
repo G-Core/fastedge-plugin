@@ -11,7 +11,7 @@ AI agents helping developers use FastEdge runtime APIs in their WASM application
 ## Output goal
 A concise, decision-dense API reference. Agents use this to generate correct code that calls FastEdge runtime APIs — they do not need background explanation of how WASM works.
 
-## Required sections (in this order)
+## Required sections (cover each; keep the section order of the previous file, add Databases after Build-time File Embedding)
 
 1. **Environment Variables** — `getEnv(name)` signature, return type (`string | null`), code example
 
@@ -32,7 +32,7 @@ A concise, decision-dense API reference. Agents use this to generate correct cod
 
 7. **Import patterns** — Show the `fastedge::` import specifiers (NOT Node module paths).
 
-8. **Databases** — One short paragraph: `fastedge::db/sql` (`SqlDatabase`, `SqlError`) gives access to a Database bound to the app; point to `databases-js.md` for the full reference. Do not reproduce its types, errors or examples here.
+8. **Databases** — One short paragraph: `fastedge::db/sql` (`SqlDatabase`, `SqlError`) gives access to a Database bound to the app; write the file name `databases-js.md` literally as the pointer to the full reference. Do not reproduce its types, errors or examples here.
 
 ## What to exclude
 - Installation or build instructions (that's quickstart/build-cli territory)

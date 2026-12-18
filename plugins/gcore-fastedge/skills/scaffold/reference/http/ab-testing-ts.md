@@ -164,7 +164,7 @@ const createAbTestHeaders = (reqHeaders, testConfig, xid) => {
 x-fastedge-abid=<xid>; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Lax;
 ```
 
-- `<xid>`: decimal string matching pattern `(0|1|)\.\d+` (e.g., `.734`, `0.734`, `1.0`)
+- `<xid>`: normally a decimal string matching `(0|1|)\.\d+` (e.g., `.734`, `0.734`, `1.0`) — the pattern an incoming cookie must match to be reused. A freshly generated value can also be `""` (`Math.random()` of `0`) or `"e-7"` (a very small value in exponential notation); it is written to the cookie as is, and both parse to `NaN`, so no variant is assigned
 - `Max-Age=31536000`: 1-year persistence
 - `Secure; HttpOnly; SameSite=Lax`: production-safe defaults
 
@@ -216,7 +216,7 @@ Output: Array<{ variant: string, percentage: number }>
 ```
 
 - Sums all weights; maps each to `(weight / total) * 100`.
-- Weights of zero result in 0% allocation.
+- A zero weight gives 0% when the total is nonzero. If every weight is zero, `0 / 0` yields `NaN` percentages and no variant is assigned.
 
 ### `createAbTestHeaders(reqHeaders, testConfig, xid)`
 

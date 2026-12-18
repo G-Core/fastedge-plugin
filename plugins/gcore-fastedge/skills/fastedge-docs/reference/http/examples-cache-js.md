@@ -131,7 +131,7 @@ Returns the cached entry for `key` if present; otherwise calls `populator`, stor
 
 ### Pattern 1 — Rate Limiting (atomic counter + expire)
 
-Fixed sliding window anchored to the first request in the window.
+Fixed window anchored to the first request in the window (not a sliding window).
 
 ```ts
 const RATE_LIMIT_MAX = 10;

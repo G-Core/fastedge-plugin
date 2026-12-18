@@ -483,7 +483,7 @@ async function logRequest(url, ip) {
 
 ### Web APIs
 
-FastEdge runs on StarlingMonkey (SpiderMonkey-based Wasm runtime). The following standard Web APIs are available:
+The following standard Web APIs are available:
 
 | API | Standard-conformant | Notes |
 |-----|--------------------|----- |

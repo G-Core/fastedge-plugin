@@ -455,7 +455,7 @@ The scaffold pipeline is markdown-oriented and does NOT ship binary files. The s
    - The `app.get('/images/*', ...)` route from `src/index.tsx`
    - The `create-images-manifest` script from `package.json`
    - The `<img src='/images/home.png' />` reference in `src/jsx-page.tsx`
-   - The `<img src="/images/gcore.png" />` reference in `templates/index.html`
+   - The `<img src="/images/gcore.png" />` and `<img src="/images/home.png" />` references in `templates/index.html`
 
 ### Generated asset modules are transient
 

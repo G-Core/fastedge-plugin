@@ -45,6 +45,7 @@ updated: <YYYY-MM-DD>
 - A single TS-sourced blueprint covers both TypeScript and JavaScript output
 
 ## What to exclude
+- A "Source Material" section or any other appendix that repeats the files already listed under Files; the output ends with Build Configuration
 - README content
 - Test files
 - node_modules or build artifacts
