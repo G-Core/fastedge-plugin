@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.6.0
-      commit: 332d5d125cf92e2108ab898fcda29068bcddc40d
-      updated: 2026-10-19
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 # JavaScript SDK Reference (`@gcoredev/fastedge-sdk-js`)
@@ -386,6 +386,12 @@ const html = readFileSync("./public/index.html");  // Uint8Array
 
 ---
 
+### Databases — `fastedge::db/sql`
+
+The `fastedge::db/sql` module (`SqlDatabase`, `SqlError`) gives an application access to a Database bound to it; queries are issued against the configured database and results are returned as structured rows. The full reference is in `databases-js.md`.
+
+---
+
 ### FetchEvent
 
 Every FastEdge application handles incoming requests by registering a listener for the `"fetch"` event.
@@ -483,7 +489,7 @@ async function logRequest(url, ip) {
 
 ### Web APIs
 
-FastEdge runs on StarlingMonkey (SpiderMonkey-based Wasm runtime). The following standard Web APIs are available:
+The following standard Web APIs are available:
 
 | API | Standard-conformant | Notes |
 |-----|--------------------|----- |
@@ -1200,4 +1206,5 @@ app.fire();  // <- FastEdge-specific: replaces export default
 - INIT_CLI reference — `fastedge-init` CLI
 - STATIC_SITES reference — Serving static assets from WASM
 - ASSETS_CLI reference — `fastedge-assets` CLI
+- `databases-js.md` — the `fastedge::db/sql` module
 - js-runtime reference — Full `crypto.subtle` operation matrix, Node.js crypto polyfill limitations, SAML/XMLDSig guidance

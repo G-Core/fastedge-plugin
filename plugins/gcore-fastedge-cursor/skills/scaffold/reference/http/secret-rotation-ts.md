@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.5.2
-      commit: 9c8c7886f0d1ec5ac2296b4080805966a96ca817
-      updated: 2026-10-02
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 ---
@@ -186,7 +186,7 @@ This shape is the diagnostic surface for verifying that rotation is working corr
 ```json
 {
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.5.2"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```
@@ -195,7 +195,7 @@ This shape is the diagnostic surface for verifying that rotation is working corr
 
 ## Constraints
 
-- `slot` must be a non-negative finite integer. Floats, `NaN`, `Infinity`, and negative values are invalid.
+- `slot` is read with `Number.parseInt(slotHeader, 10)` and accepted when `Number.isFinite(slot) && slot >= 0`. `NaN`, `Infinity` and negative values are rejected. `parseInt` reads a leading integer, so `1.5` is read as `1` and `12abc` as `12`.
 - `getSecretEffectiveAt` returns `null` if no slot exists that is `<=` the supplied value.
 - `getSecret` and `getSecretEffectiveAt` are synchronous — no `await` required.
 - Module specifier is `fastedge::secret` (double colon, not a scoped npm package).
@@ -208,3 +208,66 @@ This shape is the diagnostic surface for verifying that rotation is working corr
 - http-base skeleton
 - deploy skill (for uploading secrets via the API before deploying)
 - manage skill (`secrets` subcommand for secret CRUD operations)
+
+## Source Material
+
+### FILE: examples/secret-rotation/src/index.js
+
+```js
+import { getSecret, getSecretEffectiveAt } from 'fastedge::secret';
+
+function app(event) {
+  const { request } = event;
+
+  // Read the slot from the x-slot header, defaulting to the current unix timestamp.
+  // Slots can be interpreted either as indices (0, 1, 2...) or as unix timestamps;
+  // the host returns the value from the highest slot <= this number.
+  const slotHeader = request.headers.get('x-slot');
+  const slot =
+    slotHeader !== null ? Number.parseInt(slotHeader, 10) : Math.floor(Date.now() / 1000);
+
+  if (!Number.isFinite(slot) || slot < 0) {
+    return new Response('x-slot header must be a non-negative integer', { status: 400 });
+  }
+
+  const secretName = request.headers.get('x-secret-name') ?? 'TOKEN_SECRET';
+
+  const current = getSecret(secretName);
+  const effective = getSecretEffectiveAt(secretName, slot);
+
+  const body = JSON.stringify({
+    secret_name: secretName,
+    slot,
+    current,
+    effective_at_slot: effective,
+    is_same: current === effective,
+  });
+
+  return new Response(body, {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+addEventListener('fetch', (event) => {
+  event.respondWith(app(event));
+});
+```
+
+
+### FILE: examples/secret-rotation/package.json
+
+```json
+{
+  "name": "fastedge-example-secret-rotation",
+  "version": "1.0.0",
+  "description": "FastEdge JS example: slot-based secret retrieval for rotation",
+  "type": "module",
+  "scripts": {
+    "build": "fastedge-build src/index.js dist/secret-rotation.wasm"
+  },
+  "dependencies": {
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
+  }
+}
+```

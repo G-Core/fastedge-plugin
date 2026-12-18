@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.7.0
-      commit: 65909abd5e0da8720eee5166dca4fc559e098eac
-      updated: 2026-10-26
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 ## fastedge-build CLI Reference
@@ -107,7 +107,7 @@ interface BuildConfig {
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| `type` | `'http' \| 'static'` | Required in config-driven mode | Build type. Required in config-driven mode. Optional only when using `-i`/`-o` flags. If omitted or invalid in config mode, build exits with "Invalid config type". There is no default — it does not fall back to `'http'`. |
+| `type` | `'http' \| 'static'` | Required in config-driven mode | Build type. Required in config-driven mode. Optional only when using `-i`/`-o` flags. If omitted or invalid in config mode, the CLI prints "Invalid config type" and skips that config (exit code unchanged; 1 only with `--output`). There is no default — it does not fall back to `'http'`. |
 | `entryPoint` | `string` | Yes | Input JavaScript/TypeScript file |
 | `wasmOutput` | `string` | Yes | Output `.wasm` file path; must end in `.wasm` |
 | `tsConfigPath` | `string` | No | Path to `tsconfig.json` for the TypeScript check; not used by esbuild bundling |
@@ -227,8 +227,8 @@ For both direct and config-driven builds, the compilation pipeline executes thes
 
 1. **Input validation** — input must be an existing file; output path must end in `.wasm`; output parent directory is created if it does not exist
 2. **Syntax / type check** — `.js`/`.cjs`/`.mjs` files checked with Node; `.ts`/`.tsx`/`.jsx` files checked with the project's TypeScript (must be installed)
-3. **esbuild** — bundles the JS/TS entry point into a single file; handles TypeScript transpilation if `tsConfigPath` is set
-4. **Regex precompilation** — transforms Unicode regex patterns for compatibility with the SpiderMonkey engine
+3. **esbuild** — bundles the JS/TS entry point into a single file
+4. **Regex precompilation** — rewrites regular expression literals and compiles them during initialization rather than on the first request
 5. **Wizer** — pre-initializes the StarlingMonkey runtime with the bundled code
 6. **JCO (componentNew)** — wraps the result into a WebAssembly Component Model binary
 7. **Package metadata** (`addWasmMetadata`) — added to the component
@@ -352,6 +352,6 @@ A failed build can leave a file at the output path. Wizer writes the requested o
 
 - fastedge-init CLI — scaffolds new projects and generates build config files
 - fastedge-assets CLI — standalone asset manifest generation outside the build pipeline
-- Component Imports reference — writing components, WIT-to-JS types, limits and errors
-- Static Sites guide — building and serving static sites on FastEdge
+- component imports reference — writing components, WIT-to-JS types, limits and errors
+- static sites guide — building and serving static sites on FastEdge
 - SDK API reference — runtime API for handler entry points
