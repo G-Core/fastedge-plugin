@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.6.0
-      commit: 332d5d125cf92e2108ab898fcda29068bcddc40d
-      updated: 2026-10-14
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 # fastedge-init CLI
@@ -117,7 +117,7 @@ For a single page application, the entered path is resolved against the public d
 
 ### Generated Entry File
 
-`.fastedge/static-index.js` is generated automatically and must not be edited manually:
+`.fastedge/static-index.js` is generated automatically and is overwritten each time the static website setup runs:
 
 ```js
 /*

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.6.0
-      commit: 332d5d125cf92e2108ab898fcda29068bcddc40d
-      updated: 2026-10-14
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 ---
@@ -20,7 +20,7 @@ source_example: FastEdge-sdk-js/examples/kv-store
 
 ## When to Use
 
-Use this blueprint when the user needs to read from or write to a key-value store at the edge. Common use cases: caching, session storage, feature flags, configuration data, bloom filter checks, sorted set queries.
+Use this blueprint when the user needs to read from a key-value store at the edge. Common use cases: caching, session storage, feature flags, configuration data, bloom filter checks, sorted set queries.
 
 ## Dependencies to Add
 
@@ -29,7 +29,7 @@ No additional npm dependencies beyond the base skeleton. The KV Store API is pro
 ```json
 {
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.6.0"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```
@@ -267,8 +267,8 @@ The example app routes all KV operations via URL query parameters:
 
 | Parameter | Required for | Type | Description |
 |-----------|-------------|------|-------------|
-| `action` | all | `'get' \| 'scan' \| 'zscan' \| 'zrange' \| 'bfExists'` | Operation to perform. Defaults to `'get'` if omitted |
-| `store` | all | `string` | Name of the KV store to open |
+| `action` | optional | `'get' \| 'scan' \| 'zscan' \| 'zrange' \| 'bfExists'` | Operation to perform. Defaults to `'get'` if omitted |
+| `store` | all actions | `string` | Name of the KV store to open |
 | `key` | `get`, `zrange`, `zscan`, `bfExists` | `string` | Key to operate on |
 | `match` | `scan`, `zscan` | `string` | Glob pattern for key/value matching |
 | `min` | `zrange` | `string` (parsed as float) | Minimum score bound |

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.6.0
-      commit: 332d5d125cf92e2108ab898fcda29068bcddc40d
-      updated: 2026-10-19
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 ---
 type: feature
@@ -12,7 +12,7 @@ app_type: http
 languages: [typescript, javascript]
 capabilities: [fetch]
 base_skeleton: http-base
-source_example: FastEdge-sdk-js/examples/downstream-fetch
+source_example: FastEdge-sdk-js/examples/outbound-fetch
 ---
 
 # Feature: Downstream Fetch (HTTP JavaScript)
@@ -82,25 +82,13 @@ addEventListener('fetch', (event) => {
 - The response from the downstream service is returned directly to the client (status, headers, and body are all proxied through).
 - This is the simplest possible pattern for outbound HTTP. For more complex scenarios, inspect `event.request` to build dynamic downstream URLs, add headers, or transform the response before returning it.
 - The downstream URL can be hardcoded or read from environment variables using `getEnv` (see the headers or geo-redirect examples for that pattern).
-- SDK version is `^2.6.0` in `package.json`.
+- SDK version is `^2.8.0` in `package.json`.
 
 ## Source Material
 
-### FILE: examples/downstream-fetch/src/index.js
-
-```javascript
-async function app(event) {
-  return await fetch('http://jsonplaceholder.typicode.com/users');
-}
-
-addEventListener('fetch', (event) => {
-  event.respondWith(app(event));
-});
-```
-
 ### FILE: examples/outbound-fetch/src/index.js
 
-```javascript
+```js
 async function app(event) {
   return await fetch('http://jsonplaceholder.typicode.com/users');
 }
@@ -122,7 +110,7 @@ addEventListener('fetch', (event) => {
     "build": "fastedge-build src/index.js dist/outbound-fetch.wasm"
   },
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.6.0"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```

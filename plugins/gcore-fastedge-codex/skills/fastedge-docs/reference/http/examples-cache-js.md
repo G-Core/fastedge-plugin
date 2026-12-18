@@ -2,16 +2,16 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.6.0
-      commit: 332d5d125cf92e2108ab898fcda29068bcddc40d
-      updated: 2026-10-14
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 # FastEdge Cache — JavaScript Examples
 
 **Module**: `fastedge::cache`
 **Import**: `import { Cache } from 'fastedge::cache';`
-**SDK**: `@gcoredev/fastedge-sdk-js` `^2.6.0`
+**SDK**: `@gcoredev/fastedge-sdk-js` `^2.8.0`
 **App type**: HTTP
 **Language**: TypeScript / JavaScript
 
@@ -131,7 +131,7 @@ Returns the cached entry for `key` if present; otherwise calls `populator`, stor
 
 ### Pattern 1 — Rate Limiting (atomic counter + expire)
 
-Fixed sliding window anchored to the first request in the window.
+Fixed window anchored to the first request in the window (not a sliding window).
 
 ```ts
 const RATE_LIMIT_MAX = 10;
@@ -305,7 +305,7 @@ Validation errors (e.g., conflicting `WriteOptions`) are thrown synchronously. H
 {
   "type": "module",
   "scripts": { "build": "fastedge-build -c" },
-  "dependencies": { "@gcoredev/fastedge-sdk-js": "^2.6.0" }
+  "dependencies": { "@gcoredev/fastedge-sdk-js": "^2.8.0" }
 }
 ```
 

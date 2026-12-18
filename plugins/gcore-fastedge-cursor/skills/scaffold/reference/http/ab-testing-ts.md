@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-js
-      ref: v2.5.2
-      commit: 9c8c7886f0d1ec5ac2296b4080805966a96ca817
-      updated: 2026-10-02
+      ref: v2.8.0
+      commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
+      updated: 2026-12-18
 -->
 
 ---
@@ -20,7 +20,7 @@ source_example: FastEdge-sdk-js/examples/ab-testing
 
 ## When to Use
 
-Use this blueprint when the user needs cookie-based A/B testing at the edge. The app assigns visitors to test variants using a persistent cookie, forwards variant headers to the origin, and hides the A/B cookie from the downstream service. Common use cases: split testing UI variants, weighted feature rollouts, multivariate experiments, serving different content based on assignment.
+Use this blueprint when the user needs cookie-based A/B testing at the edge. The app assigns visitors to test variants using a persistent cookie, forwards variant headers to the origin, and hides a well-formed A/B cookie from the downstream service. Common use cases: split testing UI variants, weighted feature rollouts, multivariate experiments, serving different content based on assignment.
 
 ## Dependencies to Add
 
@@ -29,7 +29,7 @@ No additional npm dependencies beyond the base skeleton. Uses the `fastedge::env
 ```json
 {
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.5.2"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```
@@ -153,7 +153,7 @@ const createAbTestHeaders = (reqHeaders, testConfig, xid) => {
 ### Cookie-based assignment flow
 
 1. Incoming request is checked for an existing `x-fastedge-abid` cookie.
-2. **Cookie present**: Extract the `xid` value; strip the cookie from the forwarded request headers (origin remains unaware of the testing mechanism).
+2. **Cookie present**: Extract the `xid` value; strip the cookie from the forwarded request headers (so the origin does not see a well-formed `x-fastedge-abid` cookie).
 3. **Cookie absent**: Generate a random `xid` using `` `${Math.random()}`.slice(1, 5) `` — produces a string like `.734` representing a value in `[0, 1)`.
 4. The `xid` is used consistently across all test dimensions in `testConfig` to assign the same visitor to deterministic variants per request.
 5. The `x-fastedge-abid` cookie is set on the response with a 1-year `Max-Age`, persisting the assignment across future requests.
@@ -164,7 +164,7 @@ const createAbTestHeaders = (reqHeaders, testConfig, xid) => {
 x-fastedge-abid=<xid>; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Lax;
 ```
 
-- `<xid>`: decimal string matching pattern `(0|1|)\.\d+` (e.g., `.734`, `0.734`, `1.0`)
+- `<xid>`: normally a decimal string matching `(0|1|)\.\d+` (e.g., `.734`, `0.734`, `1.0`) — the pattern an incoming cookie must match to be reused. A freshly generated value can also be `""` (`Math.random()` of `0`) or `"e-7"` (a very small value in exponential notation); it is written to the cookie as is, and both parse to `NaN`, so no variant is assigned
 - `Max-Age=31536000`: 1-year persistence
 - `Secure; HttpOnly; SameSite=Lax`: production-safe defaults
 
@@ -216,7 +216,7 @@ Output: Array<{ variant: string, percentage: number }>
 ```
 
 - Sums all weights; maps each to `(weight / total) * 100`.
-- Weights of zero result in 0% allocation.
+- A zero weight gives 0% when the total is nonzero. If every weight is zero, `0 / 0` yields `NaN` percentages and no variant is assigned.
 
 ### `createAbTestHeaders(reqHeaders, testConfig, xid)`
 
@@ -245,7 +245,8 @@ Output: Headers
 - `fastedge::env` is a host-provided module, NOT an npm package. Do not add it to `package.json`.
 - `Request` and `Response` headers are immutable in the FastEdge runtime. Always construct a new `Headers` object before modifying.
 - `testConfig` is defined at module scope — shared across all requests. Variant weights are normalized per-request.
-- The `x-fastedge-abid` cookie is stripped from forwarded request headers; the origin never sees it.
+- A well-formed `x-fastedge-abid` cookie (one the extraction regex matches) is stripped from forwarded request headers. A malformed value does not match the regex and stays in the forwarded `cookie` header.
+- Cookie pattern `(0|1|)\.\d+` accepts values like `1.<digits>`, which gives `xidPercentage` of 100 or more; this exceeds every bucket's `[start, end)` range so no variant header is set for that test dimension.
 
 ## See Also
 
@@ -366,7 +367,7 @@ const createAbTestHeaders = (reqHeaders, testConfig, xid) => {
     "build": "fastedge-build src/index.js dist/ab-testing.wasm"
   },
   "dependencies": {
-    "@gcoredev/fastedge-sdk-js": "^2.5.2"
+    "@gcoredev/fastedge-sdk-js": "^2.8.0"
   }
 }
 ```
