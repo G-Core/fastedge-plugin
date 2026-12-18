@@ -10,7 +10,7 @@
 - Show the example's routes and responses as in its README (`GET /`, `GET /?id=2`, `GET /?id=9` → 404, `POST /setup`) and its error-response table
 - Common patterns (pull from the example):
   1. **Query through Drizzle** — `db.select().from(users).where(eq(users.id, id))`
-  2. **Error handling** — unwrap `error.cause`, check `instanceof SqlError`, return `cause.code` (SQLSTATE, e.g. `42P01` undefined table)
+  2. **Error handling** — unwrap `error.cause`, check `instanceof SqlError`, return `cause.code` (SQLSTATE, e.g. `42P01` undefined table). State that a `SqlError` carries `kind` (the error category) as well as `code`, and that `message`, `kind` and `code` are properties of that `SqlError` instance (the example's local variable `cause`), not of a nested `cause` property
   3. **Atomic setup** — `POST /setup` runs `CREATE TABLE IF NOT EXISTS` and the sample `INSERT` in one `SqlDatabase.batch`
 - Gotchas:
   - A Database must be bound to the app under the Binding name `main` first; without it every request fails with `no such database`
