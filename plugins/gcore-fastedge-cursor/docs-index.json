@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-18T08:53:30.158Z",
+  "generated_at": "2026-12-21T14:47:23.446Z",
   "source": {
     "repo": "fastedge-plugin",
-    "commit": "e3f2ca6",
+    "commit": "c177189",
     "pipeline": "sync-reference-docs"
   },
   "topics": [
