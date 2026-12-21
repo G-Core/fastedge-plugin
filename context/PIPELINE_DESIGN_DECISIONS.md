@@ -15,7 +15,7 @@ Documents the *why* behind key technical choices in the sync pipeline. Read this
 **Pattern**:
 ```bash
 npm install -g @anthropic-ai/claude-code
-export ANTHROPIC_API_KEY="${{ secrets.ANTHROPIC_API_KEY }}"
+export ANTHROPIC_API_KEY="${{ steps.vault.outputs.ANTHROPIC_API_KEY }}"  # read from Vault
 result=$(claude -p "$(cat prompt.md)" --output-format json | jq -r '.result')
 ```
 

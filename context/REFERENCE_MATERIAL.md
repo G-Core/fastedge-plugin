@@ -159,14 +159,15 @@ The pipeline authenticates via a **GitHub App** (`fastedge-plugin-sync`), not a 
 
 **How it works:**
 
-1. The workflow generates a short-lived installation token using `actions/create-github-app-token@v1`
-2. The token is exported as `GH_TOKEN` via `GITHUB_ENV`
-3. All `gh` CLI commands and `git push` operations inherit it automatically
+1. The workflow generates a short-lived installation token with `actions/create-github-app-token` (pinned by commit SHA)
+2. Each step that needs it gets the token as `GH_TOKEN` from the step's output, in its own `env:`
+3. In the sync job, `gh auth setup-git` lets `git push` use it, in a job-local git config
 4. Tokens expire after 1 hour (sufficient for typical pipeline runs)
 
-**Required secrets:**
+**App credentials (in Vault):** the workflows read them from Vault at `secret/project_fastedge/ci/fastedge-plugin-sync-app`, with the
+`VAULT_TOKEN` secret of the `vault` environment (which allows only `main`). No secret is stored in the repository itself; it holds only `VAULT_TOKEN`, in the `vault` environment.
 
-| Secret | Value |
+| Field | Value |
 |--------|-------|
 | `FASTEDGE_APP_ID` | Numeric App ID from GitHub App settings |
 | `FASTEDGE_APP_PRIVATE_KEY` | Full PEM private key contents (including `-----BEGIN/END RSA PRIVATE KEY-----` lines) |
@@ -189,8 +190,8 @@ The pipeline authenticates via a **GitHub App** (`fastedge-plugin-sync`), not a 
 2. Set permissions above, uncheck webhook "Active", ignore OAuth/post-install sections
 3. If created under personal account, select "Any account" for installation scope, then install on the org (requires org admin approval)
 4. Generate a private key (.pem) from the App's General page
-5. Add `FASTEDGE_APP_ID` and `FASTEDGE_APP_PRIVATE_KEY` as repository secrets
-6. The workflow step `actions/create-github-app-token@v1` handles token generation
+5. Store `FASTEDGE_APP_ID` and `FASTEDGE_APP_PRIVATE_KEY` in Vault at `secret/project_fastedge/ci/fastedge-plugin-sync-app`
+6. The workflow step `actions/create-github-app-token` handles token generation
 
 **Why not a PAT?** A PAT is tied to a specific developer — that developer cannot approve PRs created by their own token. A GitHub App has its own bot identity, so any team member can review. Apps also use short-lived tokens (better security) and cost nothing (unlike machine user accounts which consume a seat).
 
@@ -310,7 +311,7 @@ bash scripts/sync/tests/run-all-tests.sh
 - `FastEdge-examples` is deprecated — Rust examples migrated to `FastEdge-sdk-rust/examples/`. `best-practices.md` source should reference `FastEdge-sdk-rust/examples/` going forward.
 - `gh api` is used for Rule 2 URL reachability checks (supports SAML-protected private repos via GitHub App token).
 - Baseline state is stored as annotated git tags (`refs/tags/ref-update/<repo-id>`), not committed files.
-- `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `FASTEDGE_APP_ID`, and `FASTEDGE_APP_PRIVATE_KEY` must be configured as repository secrets.
+- `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` (`secret/project_fastedge/ci/fastedge-plugin-sync`), `FASTEDGE_APP_ID` and `FASTEDGE_APP_PRIVATE_KEY` (`secret/project_fastedge/ci/fastedge-plugin-sync-app`) are read from Vault. The repository holds only `VAULT_TOKEN`, in the `vault` environment, which allows only `main`.
 
 ---
 
