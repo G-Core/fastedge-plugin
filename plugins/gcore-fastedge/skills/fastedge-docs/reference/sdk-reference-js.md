@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-21
 -->
 
 # JavaScript SDK Reference (`@gcoredev/fastedge-sdk-js`)

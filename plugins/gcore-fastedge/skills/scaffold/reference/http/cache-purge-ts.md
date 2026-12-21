@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-21
 -->
 
 ---
@@ -68,12 +68,12 @@ Used in the seed action to populate keys before demonstrating purge behaviour.
 
 The handler dispatches on the `?action=` query parameter:
 
-| `action`        | Additional param          | Behaviour                                              |
-|-----------------|---------------------------|--------------------------------------------------------|
-| `seed`          | —                         | Writes 5 keys across `user:` and `product:` namespaces |
-| `purge-prefix`  | `?prefix=<string>`        | Calls `Cache.purgePrefix(prefix)`                      |
-| `purge`         | —                         | Calls `Cache.purge()`                                  |
-| _(anything else)_ | —                       | Throws; returns `{ error }` with status 500            |
+| `action`          | Additional param   | Behaviour                                               |
+|-------------------|--------------------|---------------------------------------------------------|
+| `seed`            | —                  | Writes 5 keys across `user:` and `product:` namespaces  |
+| `purge-prefix`    | `?prefix=<string>` | Calls `Cache.purgePrefix(prefix)`                       |
+| `purge`           | —                  | Calls `Cache.purge()`                                   |
+| _(anything else)_ | —                  | Throws; returns `{ error }` with status 500             |
 
 ### Seed Data
 
@@ -94,15 +94,16 @@ const SEED_TTL = 300; // seconds
 ```js
 import { Cache } from 'fastedge::cache';
 
+// Keys seeded by the `seed` action, grouped by namespace prefix.
 const SEED_ENTRIES = [
-  { key: 'user:1',    value: 'Alice'  },
-  { key: 'user:2',    value: 'Bob'    },
-  { key: 'user:3',    value: 'Carol'  },
+  { key: 'user:1', value: 'Alice' },
+  { key: 'user:2', value: 'Bob' },
+  { key: 'user:3', value: 'Carol' },
   { key: 'product:1', value: 'Widget' },
   { key: 'product:2', value: 'Gadget' },
 ];
 
-const SEED_TTL = 300;
+const SEED_TTL = 300; // 5 minutes — long enough to observe purge behaviour
 
 async function eventHandler(event) {
   try {
@@ -111,6 +112,8 @@ async function eventHandler(event) {
 
     switch (action) {
       case 'seed': {
+        // Write a set of keys across two namespaces (user: and product:) so
+        // that the purge-prefix action has something to selectively remove.
         await Promise.all(
           SEED_ENTRIES.map(({ key, value }) =>
             Cache.set(key, value, { ttl: SEED_TTL }),
@@ -120,12 +123,18 @@ async function eventHandler(event) {
       }
 
       case 'purge-prefix': {
+        // Cache.purgePrefix removes all keys that begin with `prefix`.
+        // Only keys belonging to this application are affected.
+        // The return value is the count of keys deleted.
         const prefix = url.searchParams.get('prefix') ?? '';
         const purged = await Cache.purgePrefix(prefix);
         return Response.json({ action, prefix, purged });
       }
 
       case 'purge': {
+        // Cache.purge removes every key owned by this application and
+        // tears down the application's key index entirely.
+        // The return value is the count of keys deleted.
         const purged = await Cache.purge();
         return Response.json({ action, purged });
       }
