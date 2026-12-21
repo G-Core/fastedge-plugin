@@ -15,13 +15,11 @@
 # All three consumers (Claude plugin, Codex plugin, MCP server)
 # share the same version number after each release.
 #
-# Secrets: read from Vault (secret/project_fastedge/ci/fastedge-plugin-sync-app)
-# with the VAULT_TOKEN of the `vault` environment, which only main may use.
+# Secrets: environment secrets of the `main-only` environment, which only main may use.
 #   FASTEDGE_APP_ID          — GitHub App numeric ID
 #   FASTEDGE_APP_PRIVATE_KEY — GitHub App private key (.pem)
 #                              Used for release branch push AND cross-repo
 #                              dispatch to FastEdge-mcp-server.
-# Vault is on a private network, so the job runs on the self-hosted pool.
 
 name: Release Plugin
 
@@ -54,26 +52,15 @@ concurrency:
 
 jobs:
   release:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
-    environment: vault
+    runs-on: ubuntu-latest
+    environment: main-only
     steps:
-      - name: Read the GitHub App credentials from Vault
-        id: vault
-        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
-        with:
-          url: https://vault.gc.onl
-          token: ${{ secrets.VAULT_TOKEN }}
-          exportEnv: false
-          secrets: |
-            secret/project_fastedge/ci/fastedge-plugin-sync-app FASTEDGE_APP_ID | FASTEDGE_APP_ID ;
-            secret/project_fastedge/ci/fastedge-plugin-sync-app FASTEDGE_APP_PRIVATE_KEY | FASTEDGE_APP_PRIVATE_KEY
-
       - name: Generate GitHub App token (this repo)
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ steps.vault.outputs.FASTEDGE_APP_ID }}
-          private-key: ${{ steps.vault.outputs.FASTEDGE_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.FASTEDGE_APP_ID }}
+          private-key: ${{ secrets.FASTEDGE_APP_PRIVATE_KEY }}
 
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,8 +189,8 @@ jobs:
         id: mcp-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ steps.vault.outputs.FASTEDGE_APP_ID }}
-          private-key: ${{ steps.vault.outputs.FASTEDGE_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.FASTEDGE_APP_ID }}
+          private-key: ${{ secrets.FASTEDGE_APP_PRIVATE_KEY }}
           repositories: FastEdge-mcp-server
 
       - name: Dispatch to FastEdge-mcp-server
