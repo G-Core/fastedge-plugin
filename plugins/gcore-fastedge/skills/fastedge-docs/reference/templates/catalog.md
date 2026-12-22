@@ -3,8 +3,8 @@
   sources:
     - id: fastedge-templates
       ref: main
-      commit: 6b3ec00c3adcf08078cb1224dbc2165c15a54f56
-      updated: 2026-11-10
+      commit: 6ea24762b3a31eb842795b56d0cc1eb80d0a3d21
+      updated: 2026-12-22
 -->
 
 # FastEdge Bolt-On Templates
@@ -69,6 +69,7 @@ Before writing authentication, cookie-hardening, GraphQL protection, or content-
 **Response codes:**
 - `400` — body not valid UTF-8/JSON/GraphQL, `query` missing, `variables` not valid JSON, repeated form field, or unsupported content type. `X-Reject-Reason: Invalid GraphQL request`.
 - `403` — `MAX_BODY_SIZE` exceeded (`X-Reject-Reason: Request body size exceeds limit`) or any other configured check fails (`X-Reject-Reason: GraphQL request blocked`). `X-Reject-Reason` is deliberately generic to avoid revealing configured limits; detailed reason is written to the app log.
+- `500` — a limit is set to something that is not a non-negative integer. Requests to the endpoint are refused rather than left unchecked. `X-Reject-Reason: Server misconfigured`.
 
 **Origin integration:** Configured entirely through environment variables — no origin code required.
 

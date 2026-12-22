@@ -3,8 +3,8 @@
   sources:
     - id: fastedge-templates
       ref: main
-      commit: 6b3ec00c3adcf08078cb1224dbc2165c15a54f56
-      updated: 2026-11-10
+      commit: 6ea24762b3a31eb842795b56d0cc1eb80d0a3d21
+      updated: 2026-12-22
 -->
 
 # edge-sso — Origin Integration Reference
@@ -117,6 +117,8 @@ Your custom page handles the full UI; clicking a provider's button navigates to 
 <a href="/auth/login?redirect=/account">Single Sign-On</a>
 ```
 
+A hard-coded link only works for a provider that is **enabled**: its credentials are set and, if `SSO_PROVIDERS` is set, it is listed. Any other provider's login and callback return 404. `SSO_PROVIDERS` does not hide a button while keeping the route working; if the page links to a provider, list it (or leave `SSO_PROVIDERS` unset). To turn a provider off, remove it from `SSO_PROVIDERS` or remove its credentials.
+
 **Dynamic widget:** fetch `/auth/providers` and render whatever is enabled.
 ```js
 const { providers } = await fetch("/auth/providers?redirect=/account").then(r => r.json());
@@ -128,7 +130,7 @@ for (const p of providers) {
 }
 ```
 
-Adding or removing a provider (a secret or `SSO_PROVIDERS` change in the portal) updates the widget with no code change on the customer's side.
+Adding or removing a provider (a secret or `SSO_PROVIDERS` change in the portal) updates the widget with no code change on the customer's side — this holds for the dynamic widget; hard-coded links must be updated by hand.
 
 ---
 

@@ -3,8 +3,8 @@
   sources:
     - id: fastedge-templates
       ref: main
-      commit: 6b3ec00c3adcf08078cb1224dbc2165c15a54f56
-      updated: 2026-11-10
+      commit: 6ea24762b3a31eb842795b56d0cc1eb80d0a3d21
+      updated: 2026-12-22
 -->
 
 # edge-totp — Origin Integration
@@ -64,7 +64,7 @@ This is a security-posture decision. A wrong choice here is a real vulnerability
 | --- | --- | --- |
 | Origin crypto required | None — `HANDOFF_KEY` only | ES256 proof verification via JWKS |
 | Origin knows *which* user passed MFA | No — the filter only verifies that *a* valid `mfa_session` exists | Yes — the ES256 proof carries `sub`; origin verifies and binds it to `pre_mfa` |
-| Session lifetime | Edge-bounded (8h, non-sliding) | Origin mints its own session at whatever lifetime it needs |
+| Session lifetime | Edge-bounded (8h, absolute, non-sliding) | Origin mints its own session at whatever lifetime it needs |
 | Origin-lockdown dependency | Hard requirement — Profile A collapses entirely if the origin is directly reachable | More robust — origin independently verifies the signed proof rather than trusting the request came through the gate |
 
 **Do not add an unsigned forwarded-identity header for the origin to trust under Profile A.** Forwarded-identity headers (`x-mfa-user` or similar) are a recurring source of auth-bypass CVEs (e.g. oauth2-proxy header smuggling). The Rust filter deliberately does not forward the user id to the origin because the origin already authenticated the password and re-identifies its `pre_mfa` user when minting its session. If you need the edge to assert *which* user passed MFA, use Profile B: the ES256 proof carries `sub`, the origin verifies it via JWKS, and the proof is signed rather than a bare header. This is the same signed-assertion pattern Cloudflare Access uses (`Cf-Access-Jwt-Assertion`).
