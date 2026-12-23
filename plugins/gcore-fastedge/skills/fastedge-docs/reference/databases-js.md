@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-23
 -->
 
 # Database (SQL) — JavaScript Reference
@@ -136,13 +136,13 @@ type SqlParam = null | undefined | boolean | number | bigint | string | Uint8Arr
 
 A parameter for a `$1`, `$2`, ... placeholder.
 
-| JavaScript value | Sent as                          |
-| ---------------- | -------------------------------- |
-| `bigint`         | `int8`                           |
-| `Uint8Array`     | `bytea`                          |
-| `Date`           | ISO-8601 text                    |
-| other `object`   | JSON text                        |
-| everything else  | Text, cast by the database       |
+| JavaScript value | Sent as                      |
+| ---------------- | ----------------------------- |
+| `bigint`         | `int8`                        |
+| `Uint8Array`     | `bytea`                       |
+| `Date`           | ISO-8601 text                 |
+| other `object`   | JSON text                     |
+| everything else  | Text, cast by the database    |
 
 ### `SqlValue`
 
@@ -152,16 +152,16 @@ type SqlValue = SqlJson | Uint8Array;
 
 A result value. PostgreSQL types map to JavaScript as follows:
 
-| PostgreSQL                               | JavaScript                             |
-| ---------------------------------------- | -------------------------------------- |
-| `int2`, `int4`, `float4`, `float8`       | `number`                               |
-| `int8`, `numeric`                        | `string` (no precision loss)           |
-| `bool`                                   | `boolean`                              |
-| `json`, `jsonb`                          | Parsed value                           |
-| `bytea`                                  | `Uint8Array`                           |
+| PostgreSQL                               | JavaScript                              |
+| ---------------------------------------- | --------------------------------------- |
+| `int2`, `int4`, `float4`, `float8`       | `number`                                |
+| `int8`, `numeric`                        | `string` (no precision loss)            |
+| `bool`                                   | `boolean`                               |
+| `json`, `jsonb`                          | Parsed value                            |
+| `bytea`                                  | `Uint8Array`                            |
 | `timestamptz`                            | `string`, PostgreSQL text format in UTC |
-| Anything else (dates, uuid, arrays, ...) | `string`, PostgreSQL text format       |
-| `NULL`                                   | `null`                                 |
+| Anything else (dates, uuid, arrays, ...) | `string`, PostgreSQL text format        |
+| `NULL`                                   | `null`                                  |
 
 ### `SqlJson`
 
@@ -209,15 +209,15 @@ type SqlErrorKind =
   | 'internal';
 ```
 
-| Kind              | Meaning                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| `'config'`        | Unknown Binding, bad credentials or database name.                                                   |
-| `'access-denied'` | Access to the Database was denied.                                                                   |
-| `'connection'`    | The Database could not be reached.                                                                   |
-| `'timeout'`       | The call exceeded the host's time limit. The statement may or may not have been applied.             |
-| `'limit'`         | A host or backend limit was exceeded (response size, statements per batch, sub-requests).            |
-| `'query'`         | The Database rejected the statement. See `code`.                                                     |
-| `'internal'`      | An internal error.                                                                                   |
+| Kind              | Meaning                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| `'config'`        | Unknown Binding, bad credentials or database name.                                        |
+| `'access-denied'` | Access to the Database was denied.                                                        |
+| `'connection'`    | The Database could not be reached.                                                        |
+| `'timeout'`       | The call exceeded the host's time limit. The statement may or may not have been applied.  |
+| `'limit'`         | A host or backend limit was exceeded (response size, statements per batch, sub-requests). |
+| `'query'`         | The Database rejected the statement. See `code`.                                          |
+| `'internal'`      | An internal error.                                                                        |
 
 ## Reading the SQLSTATE
 

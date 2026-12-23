@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-23
 -->
 
 ---
@@ -260,6 +260,7 @@ Returns: `KvStore` instance.
 - `get` returns `ArrayBuffer | null`. Use `TextDecoder` to convert to string.
 - `scan` returns `string[]` (array of matching key names).
 - `zrangeByScore` and `zscan` return `Array<[ArrayBuffer, number]>` — tuples of (value as ArrayBuffer, score as number).
+- The KV Store API exposes read operations only: `get`, `scan`, `zrangeByScore`, `zscan`, `bfExists`. There are no write operations.
 
 ### Query Parameter Contract (example app)
 
@@ -284,5 +285,5 @@ Missing required parameters return HTTP 500 with JSON `{ "error": "..." }`.
 - The `fastedge::kv` import is a host-provided module — it is NOT an npm package. Do not attempt to install it via npm.
 - KV Store operations are synchronous (no `await` needed) despite being host calls.
 - The KV store must be pre-created in the Gcore dashboard or API before the app can use it. The store name is passed at runtime (e.g., as a query parameter).
-- Available KV operations: `get`, `scan`, `zrangeByScore`, `zscan`, `bfExists`.
+- Available KV operations: `get`, `scan`, `zrangeByScore`, `zscan`, `bfExists`. There are no write operations.
 - `tsconfig.json` uses `"moduleResolution": "Bundler"` and `"target": "ES2023"`. Do not use `"moduleResolution": "Node"` or older ES targets with this SDK version.

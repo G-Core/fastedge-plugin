@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-23
 -->
 
 ---
@@ -188,7 +188,7 @@ export async function setup(name: string): Promise<void> {
 
 Both statements run in one `SqlDatabase.batch` transaction. `CREATE TABLE IF NOT EXISTS` and the `INSERT ... ON CONFLICT DO NOTHING` make the function idempotent and safe to call more than once.
 
-**Caveats for real apps**: In production, put schema changes behind authentication or run them from your own tooling. Do not call setup from several places at once.
+**Caveats for real apps**: `POST /setup` takes no input and its statements are fixed, so it is safe to leave in an example. In production, put schema changes behind authentication or run them from your own tooling. Do not call setup from several places at once.
 
 ## Routes and Responses
 

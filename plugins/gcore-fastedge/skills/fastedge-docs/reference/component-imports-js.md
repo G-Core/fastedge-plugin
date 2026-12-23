@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-23
 -->
 
 # Component Imports — JavaScript/TypeScript Reference
@@ -53,9 +53,9 @@ export const config = {
 
 ### `--component` flag (CLI)
 
-| Flag          | Form                 | Repeatable | Description                                                                             |
-| ------------- | -------------------- | ---------- | --------------------------------------------------------------------------------------- |
-| `--component` | `<interface>=<path>` | Yes        | Same mapping as the config field. The first `=` separates interface name from path.     |
+| Flag          | Form                 | Repeatable | Description                                                                         |
+| ------------- | -------------------- | ---------- | ----------------------------------------------------------------------------------- |
+| `--component` | `<interface>=<path>` | Yes        | Same mapping as the config field. The first `=` separates interface name from path. |
 
 **Example — CLI:**
 

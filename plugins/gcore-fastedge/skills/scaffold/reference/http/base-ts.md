@@ -4,7 +4,7 @@
     - id: fastedge-sdk-js
       ref: v2.8.0
       commit: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-      updated: 2026-12-18
+      updated: 2026-12-23
 -->
 
 ---
@@ -14,7 +14,7 @@ languages: [typescript, javascript]
 template_origin: http-base
 source_repo: https://github.com/G-Core/FastEdge-sdk-js
 source_ref: 38cf3adab5a618a9ec2bb65eff9021969f24c45f
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 # Base Skeleton: HTTP TypeScript/JavaScript
@@ -138,17 +138,6 @@ lerna-debug.log*
 .history/*
 ```
 
-## Build Configuration
-
-```bash
-npm install
-npm run build
-```
-
-- **Build command (TypeScript)**: `tsc && npx fastedge-build --input ./src/index.ts --output ./wasm/basic-http.wasm --tsconfig ./tsconfig.json`
-- **Output**: `./wasm/basic-http.wasm`
-- **SDK**: `@gcoredev/fastedge-sdk-js` (provides types and `fastedge-build` CLI)
-
 ## JavaScript Variant
 
 ### Directory Structure (JavaScript)
@@ -191,6 +180,17 @@ addEventListener("fetch", (event) => {
 }
 ```
 
+## Build Configuration
+
+```bash
+npm install
+npm run build
+```
+
+- **Build command (TypeScript)**: `tsc && npx fastedge-build --input ./src/index.ts --output ./wasm/basic-http.wasm --tsconfig ./tsconfig.json`
+- **Output (TypeScript)**: `./wasm/basic-http.wasm`
 - **Build command (JavaScript)**: `fastedge-build src/index.js dist/hello-world.wasm`
-- No tsconfig.json needed
-- No TypeScript dependency needed
+- **Output (JavaScript)**: `dist/hello-world.wasm`
+- **SDK**: `@gcoredev/fastedge-sdk-js` (provides types and `fastedge-build` CLI)
+- No tsconfig.json needed for JavaScript variant
+- No TypeScript dependency needed for JavaScript variant
