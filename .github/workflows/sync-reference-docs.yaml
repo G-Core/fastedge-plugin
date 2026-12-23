@@ -17,16 +17,15 @@ name: Sync Reference Docs
 # Processes only the identified repo (must exist in sources.json).
 # Not yet sent by any source repo — deferred, kept for when it's wired up.
 #
-# Secrets: read from Vault with the VAULT_TOKEN of the `vault` environment,
-# which only main may use, so the scheduled and dispatched runs on main work and
-# runs on other branches get no secrets.
-#   ANTHROPIC_API_KEY, OPENAI_API_KEY — secret/project_fastedge/ci/fastedge-plugin-sync
+# Secrets: environment secrets of the `main-only` environment, which only main may
+# use, so the scheduled and dispatched runs on main work and runs on other
+# branches get no secrets.
+#   ANTHROPIC_API_KEY, OPENAI_API_KEY
 #     Claude generator agent; OpenAI reviewer agent (via api.openai.com)
-#   FASTEDGE_APP_ID, FASTEDGE_APP_PRIVATE_KEY — secret/project_fastedge/ci/fastedge-plugin-sync-app
+#   FASTEDGE_APP_ID, FASTEDGE_APP_PRIVATE_KEY
 #     GitHub App (fastedge-plugin-sync). Token generated via
 #     actions/create-github-app-token and passed as GH_TOKEN to the steps that
 #     need it (validate, git credentials, sync).
-# Vault is on a private network, so the job runs on the self-hosted pool.
 #
 # Optional repository variables:
 #   REVIEWER_MODEL             — OpenAI model for the reviewer (default gpt-5.6-sol)
@@ -75,42 +74,22 @@ permissions:
 
 jobs:
   sync-reference-docs:
-    runs-on: [self-hosted, ubuntu-22-04, regular]
-    environment: vault
+    runs-on: ubuntu-latest
+    environment: main-only
 
     steps:
-      # Self-hosted runners are reused: `gh auth setup-git` below rewrites the
-      # global git config, so give this job its own copy of it.
-      - name: Use a job-local global git config
-        run: |
-          cp ~/.gitconfig "$RUNNER_TEMP/gitconfig" 2>/dev/null || touch "$RUNNER_TEMP/gitconfig"
-          echo "GIT_CONFIG_GLOBAL=$RUNNER_TEMP/gitconfig" >> "$GITHUB_ENV"
-
       - name: Checkout plugin repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           ref: ${{ github.ref }}
 
-      - name: Read secrets from Vault
-        id: vault
-        uses: hashicorp/vault-action@892a26828f195e65540a40b4768ae4571f51ebfc # v4.0.0
-        with:
-          url: https://vault.gc.onl
-          token: ${{ secrets.VAULT_TOKEN }}
-          exportEnv: false
-          secrets: |
-            secret/project_fastedge/ci/fastedge-plugin-sync ANTHROPIC_API_KEY | ANTHROPIC_API_KEY ;
-            secret/project_fastedge/ci/fastedge-plugin-sync OPENAI_API_KEY | OPENAI_API_KEY ;
-            secret/project_fastedge/ci/fastedge-plugin-sync-app FASTEDGE_APP_ID | FASTEDGE_APP_ID ;
-            secret/project_fastedge/ci/fastedge-plugin-sync-app FASTEDGE_APP_PRIVATE_KEY | FASTEDGE_APP_PRIVATE_KEY
-
       - name: Generate GitHub App token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ steps.vault.outputs.FASTEDGE_APP_ID }}
-          private-key: ${{ steps.vault.outputs.FASTEDGE_APP_PRIVATE_KEY }}
+          app-id: ${{ secrets.FASTEDGE_APP_ID }}
+          private-key: ${{ secrets.FASTEDGE_APP_PRIVATE_KEY }}
 
       - name: Validate sources.json
         env:
@@ -125,8 +104,6 @@ jobs:
       - name: Setup Node.js
         uses: ./.github/setup-node
 
-      # Into this job's temp dir, not the global prefix: self-hosted runners are
-      # reused, and a global install would outlive the job.
       - name: Install Claude CLI
         run: |
           npm install --prefix "$RUNNER_TEMP/claude-cli" @anthropic-ai/claude-code@2.1.71
@@ -135,8 +112,8 @@ jobs:
       - name: Sync reference docs
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          ANTHROPIC_API_KEY: ${{ steps.vault.outputs.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ steps.vault.outputs.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           REVIEWER_MODEL: ${{ vars.REVIEWER_MODEL }}
           REVIEWER_REASONING_EFFORT: ${{ vars.REVIEWER_REASONING_EFFORT }}
           # workflow_dispatch inputs (empty for repository_dispatch)
