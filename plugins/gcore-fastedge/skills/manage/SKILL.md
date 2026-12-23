@@ -1,7 +1,7 @@
 ---
 disable-model-invocation: false
-argument-hint: "[list|get|update|delete|secrets|sync-env] [app-id] [--from <dir>] [--auto-apply]"
-description: List, get, update, or delete FastEdge apps, manage secrets, and sync dotenv files
+argument-hint: "[list|get|update|delete|secrets|db|sync-env] [app-id] [--from <dir>] [--auto-apply]"
+description: List, get, update, or delete FastEdge apps, manage secrets and databases, and sync dotenv files
 ---
 
 # Manage FastEdge Apps
@@ -27,6 +27,11 @@ If MCP tool calls fail, diagnose first (Docker running? Network?). If a call ret
 | Delete app | DELETE `/fastedge/v1/apps/{id}` |
 | List secrets | GET `/fastedge/v1/secrets` |
 | Get secret ID by name | GET `/fastedge/v1/secrets?secret_name=<name>` |
+| List databases | GET `/fastedge/v1/db` (optional query `app_id`, `limit`, `offset`) |
+| Create database | POST `/fastedge/v1/db` with `{ "name": "...", "comment": "..." }`; returns the new `id` |
+| Rename database | PUT `/fastedge/v1/db/{db_id}` with `{ "name": "...", "comment": "..." }` |
+| Delete database | DELETE `/fastedge/v1/db/{db_id}` (permanent; 409 while an app is bound to it) |
+| Bind database to app | PATCH `/fastedge/v1/apps/{id}` with `{ "dbs": { "<binding>": { "id": <db_id> } } }` |
 | App stats | GET `/fastedge/v1/stats/calls` and `/fastedge/v1/stats/app_duration` with `id`, `from`, `to`, `step` |
 
 ---
@@ -40,6 +45,10 @@ Parse the user's arguments to determine the subcommand:
 - `delete <id>` — Delete an app (with confirmation)
 - `secrets list` — List all secrets
 - `secrets get <name>` — Get secret ID by name
+- `db list` — List databases (`db list <app-id>` shows the ones bound to that app)
+- `db create <name>` — Create a database
+- `db bind <app-id> <db-id-or-name> [--as <binding>]` — Bind a database to an app (binding name defaults to `main`)
+- `db delete <id>` — Delete a database (with confirmation)
 - `sync-env <id-or-name> [--from <dir>] [--auto-apply]` — Sync dotenv files to a deployed app. Defaults to project root; pass `--from` to read from a specific directory like `fixtures/` or `fixtures/germany/`. Tiered confirmation: additive diffs (adds and value changes) auto-apply; destructive diffs (keys on the deployed app not in `.env*`) prompt with default-no-removal. Pass `--auto-apply` to apply everything (including removals) without prompting — required for non-interactive runs.
 
 If no subcommand is provided, default to `list`. For `secrets` with no further argument, default to `secrets list`.
@@ -171,6 +180,27 @@ Returns the matching secret, including its ID. Display it so the user can refere
 SECRET=$(curl -s "https://api.gcore.com/fastedge/v1/secrets?secret_name=$SECRET_NAME" \
   -H "Authorization: APIKey $GCORE_API_KEY")
 ```
+
+---
+
+## Subcommand: `db`
+
+A **Database** is a PostgreSQL database that belongs to the account. An app reaches it through a **Binding**: a name in the app's `dbs` map. The SDK opens the Database by that name (`SqlDatabase.open('main')` in JS), so a database app needs the Database bound under the name its code opens; the SDK examples use `main`.
+
+**`db list [app-id]`:** `gcore_api` GET `/fastedge/v1/db` (add query `app_id=<id>` for one app). Response: `{ count, dbs: [...] }`. Show **ID**, **Name**, **Apps** (`app_count`), **Size** (`size`, bytes), **Status** (1 enabled, 5 suspended).
+
+**`db create <name>`:** `gcore_api` POST `/fastedge/v1/db` with body `{ "name": "<name>" }` (optional `comment`). Returns the new database `id`. 409 means the name exists; the call also fails when the account's database limit is reached or its plan does not allow databases. A 501 means databases are not configured on that environment.
+
+**`db bind <app-id> <db-id-or-name> [--as <binding>]`:**
+1. Resolve the database ID: use the number, or find the name in `db list`.
+2. `gcore_api` PATCH `/fastedge/v1/apps/{app-id}` with body `{ "dbs": { "<binding>": { "id": <db-id> } } }` (PATCH merges, so other bindings stay).
+3. GET the app and confirm `dbs.<binding>.id` is set.
+
+To bind during a deploy, include the same `dbs` object in the app create or update body (`/gcore-fastedge:deploy`, step "Create or Update App").
+
+**`db delete <id>`:** permanent: the database and all its data are deleted and active connections end. Show the database name and size, require explicit confirmation (default no), then DELETE `/fastedge/v1/db/{id}`. A 409 means an app is still bound: unbind it first (PUT the app without that `dbs` entry).
+
+**Schema setup:** there is no SQL tool here. The query endpoint (`POST /fastedge/v1/db/{id}/query`) takes the SQL as a `text/plain` body, which `gcore_api` cannot send (it sends JSON). Create tables from the app itself: the database SDK examples expose a `POST /setup` route for this.
 
 ---
 

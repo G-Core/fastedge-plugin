@@ -189,6 +189,10 @@ Base URL: `https://api.gcore.com/fastedge/v1`
 | GET | `/stats/calls`, `/stats/app_duration` | App statistics (query: `id`, `from`, `to`, `step`) |
 | GET | `/secrets` | List all secrets |
 | GET | `/secrets/{id}` | Get secret details |
+| GET | `/db` | List databases (query `app_id`, `limit`, `offset`) |
+| POST | `/db` | Create a database (`{ "name": "..." }`) |
+| PUT | `/db/{db_id}` | Rename a database |
+| DELETE | `/db/{db_id}` | Delete a database and all its data (409 while bound) |
 
 ### Upload Binary
 ```bash
@@ -241,6 +245,10 @@ curl -s -X PUT "https://api.gcore.com/fastedge/v1/apps/<app-id>" \
     "rsp_headers": {"X-Custom-Header": "value"}
   }'
 ```
+
+### Databases
+
+A database app needs two API steps before it works on the edge: create a Database (`POST /db`), then bind it to the app under the name the code opens, with `"dbs": {"main": {"id": <db_id>}}` in the app create or update body. The SDK examples open `main`. Use `/gcore-fastedge:manage db create` and `db bind`. SQL cannot be run through the API tools; create tables from the app (the examples have a `POST /setup` route).
 
 ## Build Pipelines
 

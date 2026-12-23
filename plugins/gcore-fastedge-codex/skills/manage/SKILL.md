@@ -1,8 +1,8 @@
 ---
 name: manage
 disable-model-invocation: true
-argument-hint: "[list|get|update|delete|secrets|sync-env] [app-id] [--from <dir>] [--auto-apply]"
-description: Manage FastEdge apps, env vars, secrets, and headers using MCP-first operations
+argument-hint: "[list|get|update|delete|secrets|db|sync-env] [app-id] [--from <dir>] [--auto-apply]"
+description: Manage FastEdge apps, env vars, secrets, databases, and headers using MCP-first operations
 ---
 
 # FastEdge Manage (Codex)
@@ -17,6 +17,10 @@ Manage deployed FastEdge apps and runtime configuration. MCP-first; direct API o
 - `delete <id>`
 - `secrets list`
 - `secrets get <name>`
+- `db list [app-id]`
+- `db create <name>`
+- `db bind <app-id> <db-id-or-name> [--as <binding>]`
+- `db delete <id>`
 - `sync-env <id-or-name>`
 
 Defaults:
@@ -43,6 +47,10 @@ Don't check `GCORE_API_KEY` in the shell: the MCP server holds either a key or a
 | `delete <id>` | `gcore_api` DELETE `/fastedge/v1/apps/<id>` | ✓ |
 | `secrets list` | `gcore_api` GET `/fastedge/v1/secrets` | ✓ |
 | `secrets get <name>` | `gcore_api` GET `/fastedge/v1/secrets?secret_name=<name>` | ✓ |
+| `db list [app-id]` | `gcore_api` GET `/fastedge/v1/db` (query `app_id`, `limit`, `offset`) | ✓ |
+| `db create <name>` | `gcore_api` POST `/fastedge/v1/db` with `{ "name": "<name>" }` | ✓ |
+| `db bind` | `gcore_api` PATCH `/fastedge/v1/apps/<id>` with `{ "dbs": { "<binding>": { "id": <db-id> } } }` | ✓ (merges) |
+| `db delete <id>` | `gcore_api` DELETE `/fastedge/v1/db/<id>` | ✓ |
 | `sync-env` (adds/changes) | `gcore_api` PATCH `/fastedge/v1/apps/<id>` | ✓ (merges) |
 | `sync-env` (removals) | `gcore_api` PUT `/fastedge/v1/apps/<id>` | ✓ — PATCH merges, so removals need PUT |
 | stats | `gcore_api` GET `/fastedge/v1/stats/calls` and `/fastedge/v1/stats/app_duration` (query `id`, `from`, `to`, `step`) | ✓ |
@@ -84,6 +92,16 @@ Echo exact fields changed and show resulting app summary.
 
 - list: return ID/name table.
 - get: resolve and return secret ID. Never print secret values.
+
+### `db list` / `db create` / `db bind` / `db delete`
+
+A Database is a PostgreSQL database of the account; an app reaches it through a Binding, a name in the app's `dbs` map. The SDK opens the Database by that name (the examples use `main`).
+
+- `db list [app-id]`: table of ID, name, `app_count`, `size` (bytes), status (1 enabled, 5 suspended). With `app-id`, add query `app_id`.
+- `db create <name>`: returns the new database ID. 409 = name exists; also fails at the account's database limit or when the plan does not allow databases; 501 = databases are not configured on that environment.
+- `db bind`: resolve the ID (number, or the name from `db list`), PATCH the app's `dbs` (PATCH merges, other bindings stay), then GET the app and confirm `dbs.<binding>.id`. The binding name defaults to `main`. To bind during a deploy, put the same `dbs` object in the app create or update body.
+- `db delete <id>`: permanent (the data goes too). Show name and size, require explicit confirmation (default no). 409 = an app is still bound: unbind it first (PUT the app without that `dbs` entry).
+- There is no SQL tool: the query endpoint takes a `text/plain` body, which `gcore_api` cannot send. Create tables from the app (the database examples have a `POST /setup` route).
 
 ### `sync-env <id-or-name>`
 
