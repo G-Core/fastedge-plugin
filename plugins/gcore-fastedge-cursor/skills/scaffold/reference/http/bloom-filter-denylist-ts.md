@@ -165,7 +165,7 @@ Entry point: `src/index.js`. Output: `dist/bloom-filter-denylist.wasm`. Build to
 
 ## False-Positive Trade-off
 
-Bloom filters guarantee no false negatives (an IP absent from the set is never blocked) but permit false positives (an IP not in the set may occasionally be reported as blocked). The rate depends on filter size and the number of inserted elements.
+Bloom filters guarantee no false negatives (an IP that is in the set is never reported absent) but permit false positives (an IP not in the set may occasionally be reported as blocked). The rate depends on filter size and the number of inserted elements.
 
 - **Acceptable**: Denylists, spam/abuse IP blocking, leaked-credential checks — occasional over-blocking of a legitimate user is a tolerable cost.
 - **Not acceptable**: Allowlists, authorization checks, any case where incorrectly denying access to a legitimate identity is unacceptable. Use `KvStore.get()` for exact-membership lookups.
