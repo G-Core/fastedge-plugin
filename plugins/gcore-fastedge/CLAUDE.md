@@ -47,7 +47,7 @@ call.
 Blueprints contain real project structures, dependencies, and working code extracted from FastEdge SDK examples. The scaffold skill selects a base skeleton matching the app type + language and layers feature-specific blueprints on top based on what the user wants to build.
 
 **Available base skeletons:** `http/base-ts.md` (TS/JS), `http/base-rust.md`, `cdn/base-rust.md`, `cdn/base-as.md`
-**Available feature blueprints:** KV Store, A/B testing, fetch/HTTP calls, headers, geo-redirect (HTTP TS/JS); KV Store (HTTP Rust); JWT auth, geoblocking, body processing (CDN Rust)
+**Available feature blueprints:** KV Store, SQL database, cache purge, A/B testing, fetch/HTTP calls, headers, geo-redirect (HTTP TS/JS); KV Store (HTTP Rust); JWT auth, geoblocking, body processing (CDN Rust)
 
 Do not look for existing projects in the workspace to use as a template reference. Do not look at sibling folders to copy package.json or tsconfig.json structure. The blueprint files contain the correct structure — the scaffold skill reads them and creates the project.
 

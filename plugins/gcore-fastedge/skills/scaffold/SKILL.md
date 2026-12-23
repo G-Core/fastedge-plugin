@@ -100,6 +100,8 @@ If the user expressed feature intent in Step 2, search for matching feature blue
 | Capability | HTTP TS/JS | HTTP Rust | CDN Rust |
 |------------|------------|-----------|----------|
 | KV Store | `http/kv-store-ts.md` | `http/kv-store-rust.md` | — |
+| SQL database | `http/db-sql-ts.md` | — | — |
+| Cache purge | `http/cache-purge-ts.md` | — | — |
 | A/B Testing | `http/ab-testing-ts.md` | — | — |
 | Fetch / HTTP calls | `http/fetch-ts.md` | — | — |
 | Headers / env vars | `http/headers-ts.md` | — | — |

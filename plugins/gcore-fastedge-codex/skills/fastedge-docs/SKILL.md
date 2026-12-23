@@ -32,6 +32,7 @@ Answer FastEdge questions with high precision and low token usage using local in
   reasons), read the `platform-sign-in` topic.
 - Before calling Wasm components from a JS/TS app (`components` build config, `--component`),
   read the `component-imports-js` topic; for a worked example, `http-examples-component-imports-js`.
+- Before writing a JS/TS app that uses a Database (`fastedge::db/sql`), read the `databases-js` topic; for a worked example, `http-examples-db-sql-js`. Cache purge (`Cache.purge`, `Cache.purgePrefix`): `http-examples-cache-purge-js`.
 
 ## Output rules
 

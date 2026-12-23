@@ -20,4 +20,4 @@
   - Do not describe how the Binding is created; the example does not cover it
 - Show `.fastedge/build-config.js` complete as in the example, including `serverConfig` and the final `export { config, serverConfig };` line
 - Mention that the Rust SDK has an example with the same table, data and behaviour, without linking to it
-- Setup guidance must keep the README's caveats: `POST /setup` takes no input and its statements are fixed, so it is safe to leave in an example, but in a real app put schema changes behind authentication or run them from your own tooling, and do not call it from several places at once
+- End the Setup section with this sentence: "`POST /setup` takes no input and its statements are fixed, so it is safe to leave in this example." Then the README's caveats: `POST /setup` takes no input and its statements are fixed, so it is safe to leave in an example, but in a real app put schema changes behind authentication or run them from your own tooling, and do not call it from several places at once

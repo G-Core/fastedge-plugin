@@ -25,7 +25,7 @@ A complete reference for the static site workflow and `createStaticServer` API. 
 
 6. **Critical constraint: top-level initialization** — `createStaticServer()` MUST be called at the top level of the module (not inside `addEventListener`). Explain why: Wizer pre-initialization captures the server state at init time.
 
-7. **Asset manifest** — For `type: 'static'` builds, manifest generation is **automatic** — the build pipeline calls `createStaticAssetsManifest()` before compilation. The `fastedge-assets` CLI exists only for **manual/standalone** manifest generation outside the build pipeline. `assetManifestPath` in the config is optional (defaults to `.fastedge/build/static-asset-manifest.js`). Do NOT instruct users to run `fastedge-assets` manually when using the standard `fastedge-build` pipeline.
+7. **Asset manifest** — For `type: 'static'` builds, manifest generation is **automatic** — the build pipeline generates it before compilation. The `fastedge-assets` CLI exists only for **manual/standalone** manifest generation outside the build pipeline. `assetManifestPath` in the config is optional (defaults to `.fastedge/build/static-asset-manifest.js`). Do NOT instruct users to run `fastedge-assets` manually when using the standard `fastedge-build` pipeline.
 
 8. **v1 → v2 migration** — If the source material covers a migration path, include the key changes.
 
