@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -106,13 +106,13 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-fastedge = "0.4"
+fastedge = "0.5"
 anyhow = "1"
 ```
 
 **Required**:
 - `crate-type = ["cdylib"]` — mandatory for WASM compilation
-- `fastedge = "0.4"` — provides handler macro, HTTP types, and Body
+- `fastedge = "0.5"` — provides handler macro, HTTP types, and Body
 - `anyhow = "1"` — provides `Result` and error conversion
 
 ---
@@ -176,3 +176,93 @@ Body::from(format!("Hello, you made a basic request to {url}"))
 - `examples-hello-world-wasi-rust` — async WASI handler equivalent
 - `sdk-reference-rust` — full FastEdge Rust SDK API reference
 - `platform-overview` — FastEdge execution model and handler lifecycle
+
+## Source Material
+
+### FILE: examples/http/basic/hello_world/src/lib.rs
+
+```rust
+use anyhow::Result;
+use fastedge::body::Body;
+use fastedge::http::{Request, Response, StatusCode};
+
+#[fastedge::http]
+fn main(req: Request<Body>) -> Result<Response<Body>> {
+    let url = req.uri().to_string();
+
+    Response::builder()
+        .status(StatusCode::OK)
+        .header("content-type", "text/plain;charset=UTF-8")
+        .body(Body::from(format!(
+            "Hello, you made a basic request to {url}"
+        )))
+        .map_err(Into::into)
+}
+```
+
+
+### FILE: examples/http/basic/hello_world/Cargo.toml
+
+```toml
+[workspace]
+
+[package]
+name = "hello_world"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+fastedge = "0.5"
+anyhow = "1"
+```
+
+
+### FILE: examples/http/basic/hello_world/README.md
+
+```
+[← Back to examples](../../../README.md)
+
+# Hello World (Basic HTTP)
+
+The simplest possible FastEdge application using the **legacy sync handler** (`#[fastedge::http]`). Returns a greeting with the full request URI in the response body.
+
+> **When to use this example:** If you need a synchronous, single-function HTTP handler targeting `wasm32-wasip1`. For new apps, prefer the async WASI handler — see [`examples/http/wasi/hello_world`](../../wasi/hello_world/README.md).
+
+## What it does
+
+Handles any GET request and returns a plain-text body containing the request URI:
+
+```
+Hello, you made a basic request to /your/path?query=params
+```
+
+The handler uses `req.uri().to_string()` to include the path and query string in the response.
+
+## APIs used
+
+| API | Purpose |
+|---|---|
+| `#[fastedge::http]` | Sync request-response handler macro |
+| `fastedge::http::{Request, Response, StatusCode}` | HTTP types |
+| `fastedge::body::Body` | Response body |
+| `Response::builder()` | Fluent response construction |
+
+## Build
+
+```sh
+cargo build --release
+# Output: target/wasm32-wasip1/release/hello_world.wasm
+```
+
+## Expected behavior
+
+| Request | Response status | Response body |
+|---|---|---|
+| `GET /api/hello/world?name=FastEdge` | 200 | `Hello, you made a basic request to /api/hello/world?name=FastEdge` |
+| `GET /` | 200 | `Hello, you made a basic request to /` |
+
+Response always includes `content-type: text/plain;charset=UTF-8`.
+```

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -32,20 +32,21 @@ Demonstrates how to read environment variable values that may exceed the 64KB WA
 ```rust
 use fastedge::proxywasm::dictionary;
 
-pub fn get(name: &str) -> Option<String>
+pub fn get(name: &str) -> Result<Option<String>, u32>
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `name` | `&str` | Environment variable name to read |
 
-**Return type**: `Option<String>`
-- `Some(value)` — variable exists and was read successfully
-- `None` — variable is not set; `.unwrap_or_default()` returns an empty `String`
+**Return type**: `Result<Option<String>, u32>`
+- `Ok(Some(value))` — variable exists and was read successfully
+- `Ok(None)` — variable is not set; `.unwrap_or_default()` on the inner `Option` returns an empty `String`
+- `Err(status)` — host returned an error; `status` is the host status code as `u32`
 
 **Proxy-wasm hook**: `on_http_request_headers` (`HttpContext`)
 
-**Key distinction from `secret::get`**: `dictionary::get` returns `Option<String>` directly, not `Result<Option<Vec<u8>>, u32>`. No UTF-8 conversion or error unpacking is needed.
+**Key distinction from `secret::get`**: both return `Result`, but `dictionary::get` returns `Result<Option<String>, u32>` (value is already a `String`) while `secret::get` returns `Result<Option<Vec<u8>>, u32>` (value is raw bytes requiring UTF-8 conversion).
 
 #### When to use each API
 
@@ -67,14 +68,16 @@ use proxy_wasm::types::*;
 
 impl HttpContext for LargeEnvContext {
     fn on_http_request_headers(&mut self, _: usize, _: bool) -> Action {
-        let config = dictionary::get("LARGE_CONFIG").unwrap_or_default();
+        let config = match dictionary::get("LARGE_CONFIG") {
+            Ok(value) => value.unwrap_or_default(),
+            Err(status) => {
+                println!("dictionary::get failed: host status {}", status);
+                String::new()
+            }
+        };
 
         let size = config.len();
-        proxy_wasm::hostcalls::log(
-            LogLevel::Info,
-            &format!("LARGE_CONFIG size: {} bytes", size),
-        )
-        .ok();
+        println!("LARGE_CONFIG size: {} bytes", size);
 
         self.add_http_request_header("x-config-size", &size.to_string());
 
@@ -83,20 +86,19 @@ impl HttpContext for LargeEnvContext {
 }
 ```
 
-#### Using `unwrap_or_default` for missing values
+#### Handling the Result and missing values
 
 ```rust
-// Returns empty String if variable is not set — no error, no panic
-let config: String = dictionary::get("LARGE_CONFIG").unwrap_or_default();
+// Ok(None) means variable is not set — unwrap_or_default() returns empty String
+// Err(status) means the host call failed — handle or fall back
+let config = match dictionary::get("LARGE_CONFIG") {
+    Ok(value) => value.unwrap_or_default(),
+    Err(status) => {
+        println!("dictionary::get failed: host status {}", status);
+        String::new()
+    }
+};
 ```
-
-#### Logging with `.ok()` to ignore log errors
-
-```rust
-proxy_wasm::hostcalls::log(LogLevel::Info, &format!("value len: {}", value.len())).ok();
-```
-
-The `.ok()` discards the `Result` from `hostcalls::log` — logging failures do not abort request processing.
 
 ---
 
@@ -134,7 +136,14 @@ impl HttpContext for LargeEnvContext {
     fn on_http_request_headers(&mut self, _: usize, _: bool) -> Action {
         // Use dictionary::get for environment variables that may exceed 64KB.
         // For normal-sized env vars, use std::env::var() instead.
-        let config = dictionary::get("LARGE_CONFIG").unwrap_or_default();
+        // `Ok(None)` means the variable is not set; `Err` carries the host status.
+        let config = match dictionary::get("LARGE_CONFIG") {
+            Ok(value) => value.unwrap_or_default(),
+            Err(status) => {
+                println!("dictionary::get failed: host status {}", status);
+                String::new()
+            }
+        };
 
         let size = config.len();
         println!("LARGE_CONFIG size: {} bytes", size);
@@ -151,6 +160,8 @@ impl HttpContext for LargeEnvContext {
 ### Cargo.toml
 
 ```toml
+[workspace]
+
 [package]
 name = "large_env_variable"
 version = "0.1.0"
@@ -160,17 +171,17 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 ---
 
 ### Gotchas
 
-- **`dictionary::get` returns `Option<String>`, not `Result`**: there is no error variant; a missing key yields `None` (not an error). This differs from `secret::get` which returns `Result<Option<Vec<u8>>, u32>`.
-- **Empty string on missing key**: `.unwrap_or_default()` on `None` produces an empty `String`. Code consuming the value must distinguish between "not set" and "set to empty" if that distinction matters.
-- **No UTF-8 conversion required**: the return type is already `String`, not `Vec<u8>`. Do not apply `String::from_utf8` chains.
+- **`dictionary::get` returns `Result<Option<String>, u32>`, not `Option<String>`**: always match on `Ok`/`Err`; an `Err` variant carries the host status code and must be handled or fallen back from.
+- **`Ok(None)` means variable is not set**: `.unwrap_or_default()` on the inner `Option` produces an empty `String`. Code consuming the value must distinguish between "not set" and "set to empty" if that distinction matters.
+- **No UTF-8 conversion required**: the `Ok` value is already `Option<String>`, not `Option<Vec<u8>>`. Do not apply `String::from_utf8` chains. This differs from `secret::get` which returns `Result<Option<Vec<u8>>, u32>`.
 - **64KB limit is per-variable on the WASI env interface**: this limit applies only to `std::env::var()`. The `dictionary` API bypasses it. For values under 64KB, `std::env::var()` is simpler and more idiomatic.
 - **Only available in CDN (proxy-wasm) apps**: `fastedge::proxywasm::dictionary` is specific to the proxy-wasm runtime. HTTP Component Model apps use `std::env::var()` only.
 

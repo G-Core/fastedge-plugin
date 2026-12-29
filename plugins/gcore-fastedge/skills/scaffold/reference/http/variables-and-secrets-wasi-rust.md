@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -48,6 +48,7 @@ fastedge::secret::get("NAME") -> Result<Option<String>, ...>
 - Returns `Err(...)` on access failure.
 - Secrets are never exposed in platform logs or configuration UIs.
 - Match pattern: `Ok(Some(value)) => value, _ => String::new()` to handle all non-success cases with a fallback.
+- Never return or log a secret's raw value; report only whether it is set (e.g. `set (<n> bytes)` or `not set`).
 
 ## Two-Step Read Pattern
 
@@ -81,11 +82,16 @@ async fn main(_request: Request<Body>) -> anyhow::Result<Response<Body>> {
         _ => String::new(),
     };
 
-    Ok(Response::builder()
-        .status(200)
-        .body(Body::from(format!(
-            "Username: {username}, Password: {password}"
-        )))?)
+    // Never return or log a secret's value: report only whether it is set.
+    let password_status = if password.is_empty() {
+        "not set".to_string()
+    } else {
+        format!("set ({} bytes)", password.len())
+    };
+
+    Ok(Response::builder().status(200).body(Body::from(format!(
+        "Username: {username}, Password: {password_status}"
+    )))?)
 }
 ```
 
@@ -94,24 +100,26 @@ async fn main(_request: Request<Body>) -> anyhow::Result<Response<Body>> {
 | Key | Type | Required | Description |
 |---|---|---|---|
 | `USERNAME` | Environment variable | No | Read via `std::env::var`. Empty string if unset. |
-| `PASSWORD` | Secret | No | Read via `fastedge::secret::get`. Empty string if unset or unavailable. |
+| `PASSWORD` | Secret | No | Reported as `set (<n> bytes)`, or `not set` if unset or unavailable. |
 
-Environment variables are set via the FastEdge app configuration. Secrets are stored encrypted and accessed through the `fastedge` crate.
+Environment variables are set via the FastEdge app configuration. Secrets are stored encrypted and accessed through the `fastedge` crate. Secret values must not be returned or logged directly.
 
 ## Response
 
 ```
 HTTP/1.1 200 OK
 
-Username: <USERNAME value>, Password: <PASSWORD value>
+Username: <USERNAME value>, Password: set (<n> bytes)
 ```
+
+(If `PASSWORD` is unset or unavailable, the response shows `not set` instead.)
 
 ## Dependencies
 
 ```toml
 [dependencies]
 wstd = "0.6"
-fastedge = "0.4"
+fastedge = "0.5"
 anyhow = "1"
 ```
 
@@ -135,3 +143,94 @@ cargo build --release
 - deploy skill reference (uploading the compiled `.wasm` binary)
 - manage skill reference (setting environment variables and secrets on an app)
 - FastEdge platform overview (secret storage model)
+
+## Source Material
+
+### FILE: examples/http/wasi/variables_and_secrets/src/lib.rs
+
+```rust
+use fastedge::secret;
+use std::env;
+use wstd::http::body::Body;
+use wstd::http::{Request, Response};
+
+#[wstd::http_server]
+async fn main(_request: Request<Body>) -> anyhow::Result<Response<Body>> {
+    let username = env::var("USERNAME").unwrap_or_default();
+    let password = match secret::get("PASSWORD") {
+        Ok(Some(value)) => value,
+        _ => String::new(),
+    };
+
+    // Never return or log a secret's value: report only whether it is set.
+    let password_status = if password.is_empty() {
+        "not set".to_string()
+    } else {
+        format!("set ({} bytes)", password.len())
+    };
+
+    Ok(Response::builder().status(200).body(Body::from(format!(
+        "Username: {username}, Password: {password_status}"
+    )))?)
+}
+```
+
+
+### FILE: examples/http/wasi/variables_and_secrets/Cargo.toml
+
+```toml
+[workspace]
+
+[package]
+name = "variables_and_secrets"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wstd = "0.6"
+fastedge = "0.5"
+anyhow = "1"
+```
+
+
+### FILE: examples/http/wasi/variables_and_secrets/README.md
+
+```
+[← Back to examples](../../../README.md)
+
+# Variables and Secrets (WASI)
+
+Demonstrates reading an environment variable (`USERNAME`) and a secret (`PASSWORD`), returning the username and whether the password is set. The secret value itself is never returned.
+
+Environment variables are set via the FastEdge app configuration and accessed with `std::env::var`. Secrets are stored encrypted and accessed with `fastedge::secret::get` — they are never exposed in platform logs or configuration UIs.
+
+## Configuration
+
+| Key | Type | Required | Description |
+|---|---|---|---|
+| `USERNAME` | Environment variable | No | Username to include in response. Empty string if unset. |
+| `PASSWORD` | Secret | No | Reported as `set (<n> bytes)`, or `not set` if unset or unavailable. |
+
+## What it returns
+
+```
+HTTP/1.1 200 OK
+
+Username: <USERNAME value>, Password: set (<n> bytes)
+```
+
+## Build
+
+```sh
+cargo build --release
+# Output: target/wasm32-wasip2/release/variables_and_secrets.wasm
+```
+
+## APIs used
+
+- `std::env::var("USERNAME").unwrap_or_default()` — read env var with fallback
+- `fastedge::secret::get("PASSWORD")` — read secret by name; returns `Ok(Some(String))` on success
+```

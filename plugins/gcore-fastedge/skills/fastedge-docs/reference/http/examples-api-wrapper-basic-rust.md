@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # examples-api-wrapper-basic-rust
@@ -39,7 +39,7 @@ Entry point macro: `#[fastedge::http]`
 
 ```toml
 [dependencies]
-fastedge = "0.4"
+fastedge = "0.5"
 serde = "1"
 serde_json = "1"
 url = "2.5"
@@ -64,20 +64,22 @@ All three are read with `env::var("NAME")`. Missing any one returns `500 Interna
 
 ## Request Format
 
-**Accepted methods:** `GET`, `HEAD` only.
+**Accepted methods:** `POST` only.
 
 ```
-GET / HTTP/1.1
+POST / HTTP/1.1
 Authorization: <your-password>
 ```
 
-Any other method returns `405 Method Not Allowed` with header `Allow: GET, HEAD`.
+Any other method (including `GET` and `HEAD`) returns `405 Method Not Allowed` with header `Allow: POST`.
+
+> **Rationale:** Each call toggles the device state. `GET` and `HEAD` must stay safe to repeat — browsers, crawlers, and retry logic may repeat them, which would continuously flip the device.
 
 ---
 
 ## App Flow
 
-1. Validate HTTP method — only `GET` and `HEAD` accepted; `405` otherwise
+1. Validate HTTP method — only `POST` accepted; `405` otherwise
 2. Read `PASSWORD` env var — `500` if missing
 3. Read `Authorization` header — `403` with body `No auth header\n` if absent
 4. Validate `Authorization` header value can be converted to string — `500` on error
@@ -177,7 +179,7 @@ Returns `Ok(response)` only when status is `200 OK`. Any non-redirect, non-200 s
 
 | Condition | Status | Body |
 |---|---|---|
-| Method not GET or HEAD | 405 | `This method is not allowed\n` |
+| Method not POST | 405 | `This method is not allowed\n` |
 | Missing `Authorization` header | 403 | `No auth header\n` |
 | `Authorization` header not valid string | 500 | `cannot process auth header` |
 | Wrong password | 403 | _(empty)_ |
@@ -251,6 +253,7 @@ cargo build --release
 ## Key Constraints
 
 - `fastedge::send_request` is synchronous — no async/await
+- Only `POST` is accepted at the handler level; `GET` and `HEAD` return 405 to prevent unintended device toggling by browsers, crawlers, or retries
 - Redirect following resets the HTTP method to `GET` unconditionally
 - Only `200 OK` is treated as success from outbound calls; all other non-redirect statuses propagate as errors
 - `"ACCEPTED"` string (from SmartThings command result) maps to `StatusCode::NO_CONTENT` (204)

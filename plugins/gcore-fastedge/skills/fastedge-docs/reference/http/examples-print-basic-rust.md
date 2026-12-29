@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -35,7 +35,7 @@ fn main(req: Request<Body>) -> Result<Response<Body>>
 
 | Crate | Version | Purpose |
 |-------|---------|---------|
-| `fastedge` | `0.4` | HTTP types, body, and handler macro |
+| `fastedge` | `0.5` | HTTP types, body, and handler macro |
 | `anyhow` | `1` | Error propagation via `Result` |
 
 Crate type: `cdylib` (required for WASM output).
@@ -197,7 +197,7 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-fastedge = "0.4"
+fastedge = "0.5"
 anyhow = "1"
 ```
 

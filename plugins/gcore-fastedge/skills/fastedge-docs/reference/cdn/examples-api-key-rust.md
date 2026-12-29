@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # API Key Validation — CDN (Rust)
@@ -143,6 +143,14 @@ return Action::Pause;
 |--------|-----------|-------------------------------------|
 | Secret | `API_KEY` | The expected API key value to match |
 
+## Dependencies
+
+```toml
+[dependencies]
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
+```
+
 ## Gotchas
 
 - **`secret::get` returns `Vec<u8>`, not `String`**: always decode with `.and_then(|v| String::from_utf8(v).ok())` — bare `.unwrap()` panics on invalid UTF-8 and must not be used
@@ -263,8 +271,8 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 ### FILE: examples/cdn/api_key/README.md

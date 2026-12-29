@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -24,7 +24,7 @@ Country-based request blocking for CDN apps using the proxy-wasm Rust SDK. Reads
 
 - **App type**: CDN (proxy-wasm `HttpContext`)
 - **Language**: Rust
-- **Crate**: `proxy-wasm = "0.2"`
+- **Crate**: `proxy-wasm = "0.2.6"`
 - **Crate type**: `cdylib` (WASM library target)
 - **Edition**: 2024
 
@@ -136,7 +136,7 @@ const INTERNAL_SERVER_ERROR: u32 = 500;
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 ```
 
 No other dependencies. Standard library `std::env` and `std::time` are used directly.
@@ -157,7 +157,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 ```
 
 ---

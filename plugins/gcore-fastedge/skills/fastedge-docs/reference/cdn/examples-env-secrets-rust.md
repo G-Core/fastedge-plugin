@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 ---
 type: example
@@ -23,8 +23,8 @@ Accesses deployment-time environment variables via `std::env::var` and platform-
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 Crate type must be `cdylib`.
@@ -82,14 +82,20 @@ impl HttpContext for VariablesContext {
 }
 ```
 
-### Log retrieved values (debug only)
+### Log secret presence (safe pattern)
 
 ```rust
 println!("USERNAME: {}", username);
-println!("PASSWORD: {}", password);
+// Never log a secret's value: platform logs are visible to operators and may be
+// persisted. Log only whether it is set.
+if password.is_empty() {
+    println!("PASSWORD: not set");
+} else {
+    println!("PASSWORD: set ({} bytes)", password.len());
+}
 ```
 
-Do not log secrets in production code — platform logs are visible to operators and may be persisted. This pattern is for demonstration only; remove secret logging in any real application.
+Do not log secret values in production code — platform logs are visible to operators and may be persisted. Log only whether a secret is set and its byte length, never its contents.
 
 ### Entry point and root context setup
 
@@ -165,10 +171,13 @@ impl HttpContext for VariablesContext {
             .unwrap_or_default();
 
         println!("USERNAME: {}", username);
-        // WARNING: Secrets are stored and retrieved as plaintext. Never log secret values
-        // in production code — platform logs are visible to operators and may be persisted.
-        // This line is shown for demonstration only; remove it in any real application.
-        println!("PASSWORD: {}", password);
+        // Never log a secret's value: platform logs are visible to operators and may be
+        // persisted. Log only whether it is set.
+        if password.is_empty() {
+            println!("PASSWORD: not set");
+        } else {
+            println!("PASSWORD: set ({} bytes)", password.len());
+        }
 
         self.add_http_request_header("x-env-username", &username);
         // WARNING: Forwarding a secret in a request header exposes it to the upstream origin
@@ -197,8 +206,8 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 Build command:
@@ -217,7 +226,7 @@ Output: `target/wasm32-wasip1/release/variables_and_secrets.wasm`
 | `secret::get` returns `Vec<u8>`, not `String` | Must convert: `.ok().flatten().and_then(|v| String::from_utf8(v).ok())`. Bare `.unwrap()` on `String::from_utf8` panics on invalid UTF-8. |
 | `secret::get` error type is `u32` | Unlike KV store (typed `Error` enum), secret errors are raw host status codes. Use `.ok()` to discard and treat errors as missing. |
 | Missing values silently become `""` | Both `unwrap_or_default()` on env var and the full secret chain produce an empty string on absence. If a missing value is an error condition, check explicitly before forwarding. |
-| Logging secrets | Platform logs are visible to operators and may be persisted. Never log secret values in production — demonstration code only. |
+| Logging secrets | Never log secret values — platform logs are visible to operators and may be persisted. Log only whether the secret is set and its byte length (e.g. `"PASSWORD: set (12 bytes)"`). |
 | Forwarding secrets as headers | Adding a secret as a request header exposes it to the upstream origin and any intermediary that can inspect headers. Only do this when the upstream channel is trusted and the header is required by the destination API. |
 
 ## See Also

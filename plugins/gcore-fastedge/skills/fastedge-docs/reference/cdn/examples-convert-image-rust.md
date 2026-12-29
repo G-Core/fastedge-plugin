@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # CDN Example: Convert Image (Rust)
@@ -160,7 +160,7 @@ u8_param("AVIF_QUALITY", 1, 100, 70) // -> u8 in [1,100], default 70
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 image = "0.25"
 ```
 
@@ -471,7 +471,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 image = "0.25"
 ```
 
