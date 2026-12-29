@@ -3,8 +3,8 @@
   sources:
     - id: fastedge-templates
       ref: main
-      commit: 6b3ec00c3adcf08078cb1224dbc2165c15a54f56
-      updated: 2026-11-10
+      commit: 6b1d1a402c0db9c2f5690529dc844a4511658daa
+      updated: 2026-12-29
 -->
 
 # edge-totp — Origin Integration

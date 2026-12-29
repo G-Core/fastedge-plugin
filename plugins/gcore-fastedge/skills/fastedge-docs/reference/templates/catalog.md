@@ -3,8 +3,8 @@
   sources:
     - id: fastedge-templates
       ref: main
-      commit: 6b3ec00c3adcf08078cb1224dbc2165c15a54f56
-      updated: 2026-11-10
+      commit: 6b1d1a402c0db9c2f5690529dc844a4511658daa
+      updated: 2026-12-29
 -->
 
 # FastEdge Bolt-On Templates
@@ -69,6 +69,7 @@ Before writing authentication, cookie-hardening, GraphQL protection, or content-
 **Response codes:**
 - `400` — body not valid UTF-8/JSON/GraphQL, `query` missing, `variables` not valid JSON, repeated form field, or unsupported content type. `X-Reject-Reason: Invalid GraphQL request`.
 - `403` — `MAX_BODY_SIZE` exceeded (`X-Reject-Reason: Request body size exceeds limit`) or any other configured check fails (`X-Reject-Reason: GraphQL request blocked`). `X-Reject-Reason` is deliberately generic to avoid revealing configured limits; detailed reason is written to the app log.
+- `500` — a limit variable is set to something that is not a non-negative integer. `X-Reject-Reason: Server misconfigured`.
 
 **Origin integration:** Configured entirely through environment variables — no origin code required.
 
@@ -81,6 +82,8 @@ Before writing authentication, cookie-hardening, GraphQL protection, or content-
 **How it deploys:** Two FastEdge apps deployed together, both via the Gcore portal template gallery:
 - `cdn-filter/` — CDN Proxy-WASM app (Rust); sits in the CDN proxy layer, verifies session token on every request, redirects unauthenticated users to the auth app
 - `auth-app/` — HTTP app (TypeScript/Hono); federates to the identity provider, issues a signed session token, sets it on the client
+
+**CDN filter attachment:** Attach the CDN filter to both on-request-headers and on-response-headers stages. The response stage marks protected responses `private, no-store`. Without it the CDN can cache one user's page and serve it to another. When upgrading an existing resource, purge the CDN cache for the protected paths. In the `header` and `cookie` variants, also turn CDN caching off for the protected paths if the CDN rule forces a cache time or if the CDN origin is a FastEdge app.
 
 **Runtime variants:** `SSO_VARIANT` selects the identity-delivery mode — the same value must be set on both apps:
 
@@ -105,6 +108,8 @@ Before writing authentication, cookie-hardening, GraphQL protection, or content-
 **How it deploys:** Two FastEdge apps deployed together via the Gcore portal template gallery:
 - `otp-app/` — HTTP app (TypeScript/Hono, WASM); hosts the challenge, verify, enroll, self-service activate, logout, JWKS, and health endpoints; signs the `mfa_session` cookie (HS256) and the optional ES256 proof
 - `otp-filter/` — CDN Proxy-WASM app (Rust); enforces `mfa_session` on protected paths; default-deny and fail-closed
+
+**CDN filter attachment:** Attach the CDN filter to both on-request-headers and on-response-headers stages. The response stage marks protected responses `private, no-store`. Without it the CDN can cache one user's page and serve it to another. When upgrading an existing resource, purge the CDN cache for the protected paths. Also turn CDN caching off for the protected paths if the CDN rule forces a cache time or if the CDN origin is a FastEdge app.
 
 **Runtime variants (enforcement profiles):**
 
