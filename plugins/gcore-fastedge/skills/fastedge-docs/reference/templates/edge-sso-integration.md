@@ -3,8 +3,8 @@
   sources:
     - id: fastedge-templates
       ref: main
-      commit: 6b3ec00c3adcf08078cb1224dbc2165c15a54f56
-      updated: 2026-11-10
+      commit: 6b1d1a402c0db9c2f5690529dc844a4511658daa
+      updated: 2026-12-29
 -->
 
 # edge-sso — Origin Integration Reference
@@ -26,7 +26,7 @@ Reference for origins integrating with an already-deployed `edge-sso` template p
 
 ### `cookie`
 
-- **What the origin receives**: the `sso_session` cookie (configurable via `SESSION_COOKIE`) containing a signed JWT. The cookie passes through to the origin unchanged.
+- **What the origin receives**: the `__Host-sso_session` cookie (configurable via `SESSION_COOKIE`) containing a signed JWT. The cookie passes through to the origin unchanged.
 - **Origin responsibility**: the origin verifies the cookie itself using the published JWKS endpoint.
   - **JWKS endpoint**: `GET /auth/.well-known/jwks.json` — mounted on the auth-app only when `SSO_VARIANT=cookie` and `SESSION_PUBLIC_JWK` is configured. Use a standard JWKS client (e.g., `createRemoteJWKSet` from the `jose` library) against this URL — do not implement verification manually.
 - **Signing algorithm**: ES256 (asymmetric — EC private key `SESSION_SIGNING_KEY` signs; public JWK published via JWKS). The origin holds only the public key and verifies with it; it never holds a forge-capable secret.
@@ -53,6 +53,8 @@ Reference for origins integrating with an already-deployed `edge-sso` template p
 
 Headers for claims absent from the token: if the claim was not present, the header is absent (or empty — treat empty as absent per the platform contract above).
 
+Non-managed `x-sso-*` headers (any `x-sso-*` header not in the list above) are blanked in every variant. An origin trusting the `x-sso-*` prefix must not trust any `x-sso-*` header that is not in the managed set above, even when the deployment uses `gate-only` or `cookie`.
+
 ---
 
 ## 2. Auth-App Routes
@@ -69,12 +71,14 @@ All routes are served under `AUTH_PREFIX` (default: `/auth`). Under single-domai
 | `/auth/login/microsoft` | GET | Browser | Start Microsoft OIDC. Honours `?redirect=`. |
 | `/auth/login/facebook` | GET | Browser | Start Facebook OAuth. Honours `?redirect=`. |
 | `/auth/login` | GET | Browser | Start SAML SSO. Honours `?redirect=`. |
-| `/auth/logout` | GET | Browser | Sign out — clears `sso_session` (`Max-Age=0`), redirects to the validated `?redirect=` (defaults to `/`). Not gated by the filter. |
+| `/auth/logout` | GET | Browser | Sign out — clears `__Host-sso_session` (`Max-Age=0`), redirects to the validated `?redirect=` (defaults to `/`). Not gated by the filter. |
 | `/auth/callback/<provider>` | GET | IdP only | OAuth/OIDC callback — used by the identity provider, not called directly. |
 | `/auth/callback` | POST | IdP only | SAML ACS endpoint — used by the identity provider, not called directly. |
 | `/auth/.well-known/jwks.json` | GET | Origin / JWKS client | Public JWK set — mounted only when `SSO_VARIANT=cookie` and `SESSION_PUBLIC_JWK` is set. |
 
-`?redirect=<url>` is the post-login destination. After successful federation the auth-app sets the `sso_session` cookie and 302s to that URL.
+`?redirect=<url>` is the post-login destination. After successful federation the auth-app sets the `__Host-sso_session` cookie and 302s to that URL.
+
+The enabled provider set is resolved at runtime from `SSO_PROVIDERS` ∩ providers-whose-credentials-are-present. A provider outside this resolved set has no reachable `/auth/login/<id>` or `/auth/callback/<id>` — those return 404. The hosted page, `/auth/providers`, and the login/callback routes all derive from the same resolution, so they never disagree.
 
 ---
 
@@ -117,6 +121,8 @@ Your custom page handles the full UI; clicking a provider's button navigates to 
 <a href="/auth/login?redirect=/account">Single Sign-On</a>
 ```
 
+A hard-coded link only works for a provider that is enabled: its credentials are set and, if `SSO_PROVIDERS` is set, it is listed. Any other provider's login and callback return 404. `SSO_PROVIDERS` does not hide a button while keeping the route working; if the page links to a provider, list it (or leave `SSO_PROVIDERS` unset). To turn a provider off, remove it from `SSO_PROVIDERS` or remove its credentials.
+
 **Dynamic widget:** fetch `/auth/providers` and render whatever is enabled.
 ```js
 const { providers } = await fetch("/auth/providers?redirect=/account").then(r => r.json());
@@ -128,7 +134,7 @@ for (const p of providers) {
 }
 ```
 
-Adding or removing a provider (a secret or `SSO_PROVIDERS` change in the portal) updates the widget with no code change on the customer's side.
+Adding or removing a provider (a secret or `SSO_PROVIDERS` change in the portal) updates the widget with no code change on the customer's side — this holds for the dynamic widget; hard-coded links must be updated by hand.
 
 ---
 
@@ -194,7 +200,7 @@ These env vars affect the contract the origin operates under. They are set on th
 | `SSO_VARIANT` | Both apps (must match) | Determines what the origin receives: nothing (gate-only), a JWT cookie to verify (cookie), or identity headers (header). |
 | `SSO_AUDIENCE` | Both apps (must match) | The `aud` claim in every minted token. The cookie variant origin must validate `aud` matches this value when verifying the JWT. |
 | `AUTH_PREFIX` | Both apps | The path prefix reserved for auth routes (default: `/auth`). The origin must not serve conflicting routes under this prefix; the CDN routes it to the auth-app. |
-| `SESSION_COOKIE` | Both apps | Cookie name (default: `sso_session`). The cookie variant origin reads the session token from this cookie name. |
+| `SESSION_COOKIE` | Both apps | Cookie name (default: `__Host-sso_session`). The cookie variant origin reads the session token from this cookie name. |
 | `SESSION_SECRET` | Auth-app + cdn-filter (gate-only/header) | HS256 signing secret. The origin does not use this directly; only the filter verifies with it. |
 | `SESSION_SIGNING_KEY` / `SESSION_PUBLIC_JWK` | Auth-app (cookie variant) | EC keypair. The origin uses the JWKS endpoint (`GET /auth/.well-known/jwks.json`) — never `SESSION_SIGNING_KEY` directly. |
 | `SSO_ALLOWED_ORIGINS` | Auth-app | Governs which absolute redirect URLs are permitted. Affects post-login destination. |
