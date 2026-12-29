@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -20,7 +20,7 @@ source_example: FastEdge-sdk-rust/examples/cdn/jwt
 
 ## When to Use
 
-Use this blueprint when the user needs JWT token validation at the CDN layer before requests reach origin. This is a proxy-wasm filter that intercepts HTTP requests, extracts a Bearer token from the `Authorization` header, validates it using a shared HMAC secret (stored in FastEdge secrets), and checks expiration. Invalid or expired tokens are rejected with appropriate HTTP status codes.
+Use this blueprint when the user needs JWT token validation at the CDN layer before requests reach origin. This is a proxy-wasm filter that intercepts HTTP requests, extracts a Bearer token from the `Authorization` header, validates it using a shared HMAC secret (stored in FastEdge secrets), and checks expiration. Invalid or expired tokens are rejected with appropriate HTTP status codes. Optional issuer and audience validation is supported via environment variables.
 
 ## Dependencies to Add
 
@@ -28,7 +28,7 @@ These dependencies go **beyond** the base `cdn-base` skeleton's deps:
 
 ```toml
 [dependencies]
-jsonwebtoken = "10"
+jsonwebtoken = { version = "10", features = ["rust_crypto"] }
 serde = { version = "1", features = ["derive"] }
 headers = "0.4"
 ```
@@ -47,6 +47,7 @@ The example uses `[lib]` with `crate-type = ["cdylib"]`. In the base skeleton, r
 
 **Replace with:**
 ```rust
+use std::env;
 use std::time::{SystemTime, UNIX_EPOCH};
 use headers::HeaderValue;
 use headers::authorization::{Bearer, Credentials};
@@ -87,6 +88,22 @@ const INTERNAL_SERVER_ERROR: u32 = 500;
 #[derive(Debug, Deserialize, Default)]
 struct Claims {
     exp: u64,
+    /// Declared so that a malformed `aud` (e.g. `["other-service", 1]`) fails
+    /// to decode: jsonwebtoken skips its audience check for an `aud` it cannot
+    /// parse, so without this such a token would be accepted.
+    #[serde(default)]
+    #[allow(dead_code)]
+    aud: Option<Audience>,
+}
+
+/// The two forms RFC 7519 allows for `aud`: one string or an array of strings.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Audience {
+    #[allow(dead_code)]
+    One(String),
+    #[allow(dead_code)]
+    Many(Vec<String>),
 }
 
 impl HttpContext for HttpHeaders {
@@ -123,18 +140,14 @@ impl HttpContext for HttpHeaders {
         let token = bearer.token();
 
         let decoding_key = DecodingKey::from_secret(&secret);
-        let mut validation = Validation::default();
-        validation.set_required_spec_claims(&["exp"]);
-        // skip validation of aud and nbf claims
-        validation.validate_aud = false;
-        validation.validate_nbf = false;
-        validation.validate_exp = false;  // will validate expiration separately
+        let validation = validation();
 
         let token_data = match decode::<Claims>(token, &decoding_key, &validation) {
             Ok(token_data) => token_data,
             Err(error) => {
-                println!("Token is invalid");
-                self.send_http_response(FORBIDDEN, vec![], Some(format!("Could not decode token {}: {}", token, error).as_bytes()));
+                // Log why, but never echo the token back to the caller.
+                println!("Token is invalid: {}", error);
+                self.send_http_response(FORBIDDEN, vec![], Some(b"Invalid token"));
                 return Action::Pause;
             }
         };
@@ -146,7 +159,8 @@ impl HttpContext for HttpHeaders {
             .unwrap()
             .as_secs();
 
-        if now > claims.exp {
+        // RFC 7519: the token must not be accepted on or after its `exp`.
+        if now >= claims.exp {
             println!("Token expired");
             self.send_http_response(FORBIDDEN, vec![], Some(b"Token expired"));
             return Action::Pause;
@@ -155,6 +169,33 @@ impl HttpContext for HttpHeaders {
         println!("Token ok");
         Action::Continue
     }
+}
+
+/// Signature (HS256), `nbf` and `aud` are always checked; `iss` and `aud` must
+/// also match `JWT_ISSUER` and `JWT_AUDIENCE` when those are set. Set both in
+/// production: without them a token signed with the same key for another
+/// service is accepted. `exp` is checked separately, without leeway.
+fn validation() -> Validation {
+    let issuer = env::var("JWT_ISSUER").ok().filter(|v| !v.is_empty());
+    let audience = env::var("JWT_AUDIENCE").ok().filter(|v| !v.is_empty());
+
+    let mut validation = Validation::default();
+    let mut required = vec!["exp"];
+    validation.validate_exp = false; // checked separately, rejecting now == exp
+    validation.validate_nbf = true;
+    validation.leeway = 0;
+    // A token naming an audience is rejected unless that audience is ours.
+    validation.validate_aud = true;
+    if let Some(issuer) = &issuer {
+        validation.set_issuer(&[issuer]);
+        required.push("iss");
+    }
+    if let Some(audience) = &audience {
+        validation.set_audience(&[audience]);
+        required.push("aud");
+    }
+    validation.set_required_spec_claims(&required);
+    validation
 }
 ```
 
@@ -173,9 +214,9 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
-jsonwebtoken = "10"
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
+jsonwebtoken = { version = "10", features = ["rust_crypto"] }
 serde = { version = "1", features = ["derive"] }
 headers = "0.4"
 ```
@@ -189,9 +230,29 @@ The `on_http_request_headers` hook executes the following steps in order:
 3. **Empty check** — Returns `UNAUTHORIZED` (401) if the header value is present but empty.
 4. **Header parsing** — `value.parse::<HeaderValue>()` parses the raw string. Returns `UNAUTHORIZED` (401) if malformed.
 5. **Bearer extraction** — `Bearer::decode(&header)` extracts the token from `Authorization: Bearer <token>`. Returns `FORBIDDEN` (403) if the scheme is not Bearer or token is absent.
-6. **Signature verification** — `decode::<Claims>(token, &decoding_key, &validation)` decodes and verifies the JWT signature using HMAC. Returns `FORBIDDEN` (403) on decode failure.
-7. **Expiration check** — Compares `SystemTime::now()` (as Unix seconds) against `claims.exp`. Returns `FORBIDDEN` (403) if expired.
+6. **Signature verification** — `decode::<Claims>(token, &decoding_key, &validation)` decodes and verifies the JWT signature using HMAC. The token is never echoed back to the caller on failure. Returns `FORBIDDEN` (403) on decode failure.
+7. **Expiration check** — Compares `SystemTime::now()` (as Unix seconds) against `claims.exp`. Returns `FORBIDDEN` (403) if `now >= claims.exp` (RFC 7519: token must not be accepted on or after its `exp`).
 8. **Allow** — Returns `Action::Continue` if all checks pass.
+
+## Validation Configuration
+
+Validation is constructed by the `validation()` helper function, which reads optional environment variables:
+
+| Env Variable    | Effect when set                                                                 |
+|-----------------|---------------------------------------------------------------------------------|
+| `JWT_ISSUER`    | Adds `iss` to required claims; validates token issuer matches the value         |
+| `JWT_AUDIENCE`  | Adds `aud` to required claims; validates token audience matches the value       |
+
+Validation settings applied unconditionally:
+
+| Setting              | Value   | Rationale                                                              |
+|----------------------|---------|------------------------------------------------------------------------|
+| `validate_exp`       | `false` | Expiration checked manually without leeway, rejecting `now == exp`     |
+| `validate_nbf`       | `true`  | Not-before claim is enforced                                           |
+| `validate_aud`       | `true`  | A token naming an audience is rejected unless that audience matches    |
+| `leeway`             | `0`     | No clock skew tolerance                                                |
+
+**Production note:** Set both `JWT_ISSUER` and `JWT_AUDIENCE` in production. Without them, a token signed with the same key for a different service is accepted.
 
 ## Required Secrets
 
@@ -200,6 +261,29 @@ The `on_http_request_headers` hook executes the following steps in order:
 | `secret`    | HMAC key | Shared secret for JWT signature validation. Minimum 256 bits recommended. |
 
 Secrets are accessed via `fastedge::proxywasm::secret::get("secret")`. This is distinct from environment variables — secrets are configured in the FastEdge dashboard under the app's secret variables.
+
+## Claims Struct
+
+```rust
+#[derive(Debug, Deserialize, Default)]
+struct Claims {
+    exp: u64,
+    #[serde(default)]
+    #[allow(dead_code)]
+    aud: Option<Audience>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Audience {
+    #[allow(dead_code)]
+    One(String),
+    #[allow(dead_code)]
+    Many(Vec<String>),
+}
+```
+
+The `aud` field is declared to force deserialization failure on malformed `aud` values (e.g. `["other-service", 1]`). Without this field, `jsonwebtoken` skips the audience check when it cannot parse the `aud` claim, which would allow such tokens to be accepted. The `Audience` enum handles both RFC 7519 `aud` forms: a single string and an array of strings.
 
 ## Key Patterns
 
@@ -213,30 +297,17 @@ Secrets are accessed via `fastedge::proxywasm::secret::get("secret")`. This is d
 - **`fastedge::proxywasm::secret::get(name: &str) -> Result<Option<Vec<u8>>, _>`** — reads a secret variable by name.
 - **`Bearer::decode(&HeaderValue) -> Option<Bearer>`** — from the `headers` crate; extracts Bearer token from Authorization header.
 - **`DecodingKey::from_secret(&[u8])`** — constructs HMAC decoding key from raw bytes.
-- **`Validation`** — configures JWT validation behavior:
-  - `set_required_spec_claims(&["exp"])` — requires `exp` claim to be present
-  - `validate_aud = false` — skips audience validation
-  - `validate_nbf = false` — skips not-before validation
-  - `validate_exp = false` — disables library-level expiration check (manual check performed instead)
-- **Manual expiration check** — `SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs()` compared against `claims.exp` (u64 Unix timestamp).
-
-## Claims Struct
-
-```rust
-#[derive(Debug, Deserialize, Default)]
-struct Claims {
-    exp: u64,
-}
-```
-
-Only `exp` is extracted. Additional claims can be added to this struct as needed (with corresponding `Deserialize` fields).
+- **`validation() -> Validation`** — helper function; constructs JWT validation configuration from optional `JWT_ISSUER` and `JWT_AUDIENCE` environment variables.
+- **`Validation`** — configures JWT validation behavior; see Validation Configuration table above.
+- **Manual expiration check** — `SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs()` compared against `claims.exp` (u64 Unix timestamp); uses `>=` to reject tokens at exactly their expiration instant per RFC 7519.
+- **Security: no token echo** — on decode failure the token is logged server-side but never returned to the caller; response body is the fixed string `"Invalid token"`.
 
 ## HTTP Status Code Reference
 
 | Code | Constant                | Condition |
 |------|-------------------------|-----------|
 | 401  | `UNAUTHORIZED`          | Missing Authorization header; empty header value; malformed header value |
-| 403  | `FORBIDDEN`             | No Bearer token; JWT decode failure; token expired |
+| 403  | `FORBIDDEN`             | No Bearer token; JWT decode failure; token expired (`now >= exp`) |
 | 500  | `INTERNAL_SERVER_ERROR` | `secret` variable not configured |
 
 ## Build Notes

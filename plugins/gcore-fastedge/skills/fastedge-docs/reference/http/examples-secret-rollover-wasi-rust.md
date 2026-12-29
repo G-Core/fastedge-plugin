@@ -2,14 +2,14 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # Secret Rollover (WASI, Rust)
 
-Demonstrates slot-based secret retrieval for zero-downtime secret rotation using `fastedge::secret::get_effective_at()`. Compares the current (latest-slot) secret value with the value effective at a given slot and returns both as JSON.
+Demonstrates slot-based secret retrieval for zero-downtime secret rotation using `fastedge::secret::get_effective_at()`. Compares the current (latest-slot) secret value with the value effective at a given slot and returns a JSON report of whether each is set, its length, and whether the two are the same. Secret values are never returned in the response.
 
 ## Metadata
 
@@ -25,7 +25,7 @@ Demonstrates slot-based secret retrieval for zero-downtime secret rotation using
 
 ```toml
 wstd = "0.6"
-fastedge = "0.4"
+fastedge = "0.5"
 anyhow = "1"
 serde_json = "1"
 ```
@@ -78,8 +78,9 @@ Typical JWT rotation use: pass `claims.iat` (issued-at timestamp) as the slot. T
 
 | Header | Default | Description |
 |---|---|---|
-| `x-secret-name` | `TOKEN_SECRET` | Name of the secret to query |
 | `x-slot` | current Unix timestamp (as `u32`) | Slot value passed to `get_effective_at` |
+
+The secret name is fixed as `TOKEN_SECRET` in the implementation. It is not taken from the request because doing so would let any caller probe arbitrary app secrets.
 
 Slot is read from the `x-slot` header, parsed to `u32`. If absent or unparseable, defaults to `SystemTime::now()` as seconds since UNIX epoch cast to `u32`.
 
@@ -91,19 +92,21 @@ HTTP 200, `Content-Type: application/json`.
 {
   "secret_name": "TOKEN_SECRET",
   "slot": 0,
-  "current": "new_password",
-  "effective_at_slot": "original_password",
+  "current": { "set": true, "length": 12 },
+  "effective_at_slot": { "set": true, "length": 15 },
   "is_same": false
 }
 ```
 
 | Field | Type | Description |
 |---|---|---|
-| `secret_name` | string | The secret name queried |
+| `secret_name` | string | The secret name queried (always `TOKEN_SECRET`) |
 | `slot` | number | The slot value used for `get_effective_at` |
-| `current` | string \| null | Current (latest-slot) value from `secret::get` |
-| `effective_at_slot` | string \| null | Value from `secret::get_effective_at` at the given slot |
-| `is_same` | boolean | Whether `current == effective_at_slot` |
+| `current` | object | Descriptor for the current (latest-slot) value: `{ "set": true, "length": N }` or `{ "set": false }` |
+| `effective_at_slot` | object | Descriptor for the value at the given slot: `{ "set": true, "length": N }` or `{ "set": false }` |
+| `is_same` | boolean | Whether the current value equals the effective-at-slot value |
+
+Secret values are never included in the response. The `describe()` helper converts `Option<String>` to a shape that reports presence and length only.
 
 ## Secret Configuration Format
 
@@ -128,7 +131,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::anyhow;
 use fastedge::secret;
-use serde_json::json;
+use serde_json::{json, Value};
 use wstd::http::body::Body;
 use wstd::http::{Request, Response};
 
@@ -147,11 +150,7 @@ async fn main(request: Request<Body>) -> anyhow::Result<Response<Body>> {
                 .as_secs() as u32
         });
 
-    let secret_name = request
-        .headers()
-        .get("x-secret-name")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("TOKEN_SECRET");
+    let secret_name = "TOKEN_SECRET";
 
     // Get the current secret value (latest slot)
     let current = secret::get(secret_name).map_err(|e| anyhow!("secret::get failed: {e}"))?;
@@ -163,8 +162,8 @@ async fn main(request: Request<Body>) -> anyhow::Result<Response<Body>> {
     let result = json!({
         "secret_name": secret_name,
         "slot": slot,
-        "current": current,
-        "effective_at_slot": effective,
+        "current": describe(&current),
+        "effective_at_slot": describe(&effective),
         "is_same": current == effective,
     });
 
@@ -172,6 +171,14 @@ async fn main(request: Request<Body>) -> anyhow::Result<Response<Body>> {
         .status(200)
         .header("content-type", "application/json")
         .body(Body::from(result.to_string()))?)
+}
+
+/// Describes a secret value without revealing it.
+fn describe(value: &Option<String>) -> Value {
+    match value {
+        Some(v) => json!({ "set": true, "length": v.len() }),
+        None => json!({ "set": false }),
+    }
 }
 ```
 
@@ -182,6 +189,7 @@ async fn main(request: Request<Body>) -> anyhow::Result<Response<Body>> {
 - Both `get` and `get_effective_at` return `Result<Option<String>>`. Errors must be propagated explicitly (e.g. via `map_err(...)?`).
 - The `fastedge` crate must appear in `[dependencies]` alongside `wstd`. The `wstd` crate alone does not expose secret APIs.
 - Slot matching is `<=`, not exact. There is no "not found for this exact slot" distinction — a lower-numbered slot will be returned instead.
+- The secret name is hardcoded to `TOKEN_SECRET`. Accepting it from the request would allow callers to probe arbitrary secrets configured on the app.
 
 ## Build
 

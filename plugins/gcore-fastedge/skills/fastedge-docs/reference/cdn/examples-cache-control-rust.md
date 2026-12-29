@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -16,7 +16,7 @@ capabilities: [cache-control, content-type-aware-caching, response-headers, vary
 
 # Cache Control — CDN App Example (Rust)
 
-Content-type-aware Cache-Control header injection for CDN apps using the proxy-wasm Rust SDK. Sets `Cache-Control` (and `Vary`) response headers based on the detected content type and response status, providing fine-grained control over CDN caching behavior.
+Content-type-aware Cache-Control header injection for CDN apps using the proxy-wasm Rust SDK. Sets `Cache-Control` (and `Vary`) response headers based on the detected content type and response status, providing fine-grained control over CDN caching behavior. Respects origin `Cache-Control` values that contain `private` or `no-store` — never overwrites them with a `public` directive.
 
 ---
 
@@ -24,7 +24,7 @@ Content-type-aware Cache-Control header injection for CDN apps using the proxy-w
 
 - **App type**: CDN (proxy-wasm `HttpContext`)
 - **Language**: Rust
-- **Crate**: `proxy-wasm = "0.2"`
+- **Crate**: `proxy-wasm = "0.2.6"`
 - **Crate type**: `cdylib` (WASM library target)
 - **Edition**: 2024
 - **Hook**: `on_http_response_headers`
@@ -99,6 +99,22 @@ Implements `HttpContext` and `Context`. Stateless — no fields.
 
 ## Caching Tiers
 
+### Error Responses
+
+**Trigger**: `!(200..400).contains(&status_code)` — i.e. status is 4xx, 5xx, or outside 200–399
+
+**`Cache-Control`**: `no-store`
+
+Short-circuits immediately — before origin Cache-Control check and before content-type inspection. No `Vary` headers. Returns `Action::Continue`.
+
+### Origin `private` / `no-store` Pass-through
+
+**Trigger**: Any `Cache-Control` response header sent by the origin contains the `private` or `no-store` directive (case-insensitive, comma-separated parsing via `forbids_shared_caching`).
+
+**Behavior**: The origin value is kept unchanged. No headers are modified. Logs `Cache-Control: kept origin value '<origin>'`. Returns `Action::Continue`.
+
+This check runs after error-status short-circuit and before content-type categorization. It prevents a `private` or `no-store` response from being turned into a `public` one that shared caches would serve to other users. All `Cache-Control` header instances on the response are inspected (origin may send multiple).
+
 ### Static Assets
 
 **Trigger**: `is_static_asset(&content_type)` returns `true`
@@ -130,14 +146,6 @@ No `Vary` header added.
 **Default** (`API_MAX_AGE = "0"`): `no-cache, no-store, must-revalidate`
 
 **`Vary` added**: `Accept, Authorization`
-
-### Error Responses
-
-**Trigger**: `!(200..400).contains(&status_code)` — i.e. status is 4xx, 5xx, or outside 200–399
-
-**`Cache-Control`**: `no-store`
-
-Short-circuits immediately — no content-type inspection, no `Vary` headers, returns `Action::Continue`.
 
 ### Default (catch-all)
 
@@ -172,6 +180,21 @@ Checks (in order):
 
 ---
 
+## `forbids_shared_caching` Helper
+
+```rust
+fn forbids_shared_caching(cache_control: &str) -> bool {
+    cache_control.split(',').any(|directive| {
+        let name = directive.split('=').next().unwrap_or("").trim();
+        name.eq_ignore_ascii_case("private") || name.eq_ignore_ascii_case("no-store")
+    })
+}
+```
+
+Returns `true` if a `Cache-Control` header value contains `private` (including `private="..."` with a quoted argument) or `no-store` as a directive. Parsing is comma-split, directive-name-only (strips `=...` values), case-insensitive. Used by the origin pass-through check to scan all `Cache-Control` response header instances.
+
+---
+
 ## Control Flow: `on_http_response_headers`
 
 Signature: `fn on_http_response_headers(&mut self, _: usize, _: bool) -> Action`
@@ -180,12 +203,13 @@ Executes on every response before it is forwarded to the client.
 
 1. Read `response.status` via `self.get_property(vec!["response.status"])`. Decode as 2-byte big-endian `u16`. Default to `200` on `None` or length mismatch.
 2. If status outside `200..400` → `self.set_http_response_header("Cache-Control", Some("no-store"))` → return `Action::Continue`.
-3. Read `Content-Type` response header via `self.get_http_response_header("Content-Type")`. Default to empty string on `None`.
-4. Read `STATIC_MAX_AGE`, `HTML_MAX_AGE`, `API_MAX_AGE` env vars with defaults.
-5. Determine `cache_control` string by content-type category (see Caching Tiers above). Add `Vary` header where applicable via `self.add_http_response_header("Vary", &value)`.
-6. Set `Cache-Control` via `self.set_http_response_header("Cache-Control", Some(&cache_control))`.
-7. Log via `println!("Cache-Control: {} (content-type: {})", cache_control, content_type)`.
-8. Return `Action::Continue`.
+3. Scan all response headers for a `Cache-Control` field satisfying `forbids_shared_caching`. If found → log the kept origin value → return `Action::Continue` without modifying any headers.
+4. Read `Content-Type` response header via `self.get_http_response_header("Content-Type")`. Default to empty string on `None`.
+5. Read `STATIC_MAX_AGE`, `HTML_MAX_AGE`, `API_MAX_AGE` env vars with defaults.
+6. Determine `cache_control` string by content-type category (see Caching Tiers above). Add `Vary` header where applicable via `self.add_http_response_header("Vary", &value)`.
+7. Set `Cache-Control` via `self.set_http_response_header("Cache-Control", Some(&cache_control))`.
+8. Log via `println!("Cache-Control: {} (content-type: {})", cache_control, content_type)`.
+9. Return `Action::Continue`.
 
 ---
 
@@ -194,6 +218,7 @@ Executes on every response before it is forwarded to the client.
 | Method | Usage |
 |---|---|
 | `self.get_property(vec!["response.status"])` | Read binary-encoded HTTP status code |
+| `self.get_http_response_headers()` | Read all response headers (used for origin Cache-Control scan) |
 | `self.get_http_response_header("Content-Type")` | Read `Content-Type` from origin response |
 | `self.set_http_response_header("Cache-Control", Some(&value))` | Set (overwrite) `Cache-Control` header |
 | `self.add_http_response_header("Vary", &value)` | Append a `Vary` header to response |
@@ -204,7 +229,7 @@ Executes on every response before it is forwarded to the client.
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 ```
 
 No other dependencies. Standard library `std::env` is used directly.
@@ -225,7 +250,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 ```
 
 ---
@@ -233,7 +258,8 @@ proxy-wasm = "0.2"
 ## Gotchas
 
 - **`response.status` is binary, not a string**: The property is a 2-byte big-endian `u16`, not a UTF-8 numeric string. Use `u16::from_be_bytes([bytes[0], bytes[1]])` — do not attempt string parsing.
-- **Error responses short-circuit**: Status 4xx/5xx is intercepted before content-type inspection. `no-store` is set and the function returns immediately — no `Vary` header is ever added for error responses.
+- **Error responses short-circuit first**: Status 4xx/5xx is intercepted before the origin Cache-Control check and before content-type inspection. `no-store` is set and the function returns immediately — no `Vary` header is ever added for error responses.
+- **Origin `private`/`no-store` is never overwritten**: The `forbids_shared_caching` check runs after error short-circuit. A personalized (`private`) or uncacheable (`no-store`) origin response is passed through unchanged. All `Cache-Control` header instances are checked because origin may emit multiple.
 - **`Vary` header correctness**: `Vary: Accept-Encoding` is required for HTML to prevent serving gzip-compressed content to clients that do not support it. `Vary: Accept, Authorization` for JSON/XML prevents shared caches from serving authenticated responses to unauthenticated clients.
 - **`immutable` flag**: Applied to all static assets. This tells CDN and browser caches the resource will never change at this URL — only safe for fingerprinted/versioned asset URLs. Do not use with mutable static paths.
 - **`API_MAX_AGE = "0"` is the no-cache case**: The zero-value string is the sentinel for `no-cache, no-store, must-revalidate`. Any non-zero numeric string produces `private, max-age=<value>, must-revalidate`.
@@ -246,7 +272,7 @@ proxy-wasm = "0.2"
 
 ## See Also
 
-- proxy-wasm Rust SDK reference (host API, `HttpContext` trait, `get_property`, `get_http_response_header`, `set_http_response_header`, `add_http_response_header`)
+- proxy-wasm Rust SDK reference (host API, `HttpContext` trait, `get_property`, `get_http_response_header`, `get_http_response_headers`, `set_http_response_header`, `add_http_response_header`)
 - FastEdge CDN app platform overview (response properties, caching model, Vary header semantics)
 - FastEdge environment variable configuration (setting `STATIC_MAX_AGE`, `HTML_MAX_AGE`, `API_MAX_AGE` at deploy time)
 - examples-auth-jwt-rust reference (similar CDN proxy-wasm response-phase pattern)

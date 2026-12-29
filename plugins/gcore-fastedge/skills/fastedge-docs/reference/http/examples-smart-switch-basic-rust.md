@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -16,7 +16,7 @@ capabilities: [outbound-http, env-vars, json-parsing, redirect-following, auth, 
 
 # Example: Smart Switch (Basic HTTP, Rust)
 
-Demonstrates outbound HTTP composition on the edge: a single inbound GET triggers two sequential SmartThings API calls (status fetch + toggle command) and returns the result. Uses the legacy sync handler (`#[fastedge::http]`, `wasm32-wasip1`).
+Demonstrates outbound HTTP composition on the edge: a single inbound POST triggers two sequential SmartThings API calls (status fetch + toggle command) and returns the result. Uses the legacy sync handler (`#[fastedge::http]`, `wasm32-wasip1`).
 
 ---
 
@@ -35,7 +35,7 @@ fn main(req: Request<Body>) -> Result<Response<Body>, Error>
 
 ## Request Flow
 
-1. Reject non-GET/HEAD with `405 Method Not Allowed` + `Allow: GET, HEAD` header.
+1. Reject non-POST with `405 Method Not Allowed` + `Allow: POST` header.
 2. Read `PASSWORD` env var; return `500` if missing.
 3. Read `Authorization` request header; return `403 No auth header` if absent; return `500` if header is not valid UTF-8.
 4. Compare header value to `PASSWORD`; return `403` (empty body) if mismatch.
@@ -139,7 +139,7 @@ fn request_inner(req: Request<Body>, depth: u8) -> Result<Response<Body>, Status
 
 | Condition                               | Status Code           | Body                            |
 |-----------------------------------------|-----------------------|---------------------------------|
-| Non-GET/HEAD method                     | `405`                 | `This method is not allowed\n` + `Allow: GET, HEAD` header |
+| Non-POST method                         | `405`                 | `This method is not allowed\n` + `Allow: POST` header |
 | `PASSWORD` env var missing              | `500`                 | `Misconfigured app\n`           |
 | `Authorization` header absent           | `403`                 | `No auth header\n`              |
 | `Authorization` header not valid UTF-8  | `500`                 | `cannot process auth header`    |
@@ -158,7 +158,7 @@ fn request_inner(req: Request<Body>, depth: u8) -> Result<Response<Body>, Status
 
 ```toml
 [dependencies]
-fastedge = "0.4"
+fastedge = "0.5"
 serde = "1.0"
 serde_json = "1.0"
 url = "2.5"
@@ -178,6 +178,7 @@ Build output: `target/wasm32-wasip1/release/smart_switch.wasm`
 
 ## Key Gotchas
 
+- **Only POST is accepted**: The handler rejects all non-POST methods (including GET and HEAD) with `405`. Each invocation toggles device state; GET/HEAD must not trigger side effects.
 - **Double `switch` in JSON path**: `components.main.switch.switch.value` — `switch` appears twice. This is correct per the SmartThings API schema, not a typo.
 - **Redirect resets to GET**: `request_inner` always builds a new `GET` request when following redirects, discarding the original method.
 - **`fastedge::send_request` errors map to `StatusCode`**: These are not `anyhow::Error` or `std::error::Error`; match on `fastedge::Error` variants explicitly.

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # CDN Cache — Rust Example
@@ -14,6 +14,8 @@
 CDN app demonstrating cache operations via the proxy-wasm ABI. All operations are scoped to the calling application and addressed by key alone — there are no named stores or handles (unlike the KV store). Values are local to the PoP where the write occurs; writes in one PoP are not visible in another.
 
 Operations are dispatched via query parameters on the incoming request. Responses are always JSON. Errors return HTTP 500 with `{"error": "<message>"}`.
+
+Read (`get`, `exists`) operations are open to any caller. Write operations (`set`, `delete`, `incr`, `expire`, `purge`, `purgePrefix`) require `Authorization: Bearer <ADMIN_TOKEN>`, where `ADMIN_TOKEN` is a secret of the app.
 
 **Important**: This cache is unrelated to CDN HTTP caching. To control edge caching of HTTP responses, use `Cache-Control` headers (see the CDN cache-control example).
 
@@ -37,6 +39,26 @@ All operations are specified via query parameters. The `action` parameter select
 | `?action=expire&key=<key>&ttl=<ms>` | Set or update a key's TTL. `response` is `false` when the key is absent. |
 | `?action=purge` | Delete every key owned by this app. Returns count of deleted keys. |
 | `?action=purgePrefix&prefix=<prefix>` | Delete app-owned keys starting with `prefix`. Returns count deleted. |
+
+## Admin Token
+
+`get` and `exists` are open. Every action that changes the cache (`set`, `delete`, `incr`, `expire`, `purge`, `purgePrefix`) requires `Authorization: Bearer <ADMIN_TOKEN>`, where `ADMIN_TOKEN` is an app secret.
+
+| Request | Response |
+|---|---|
+| Valid token | Action runs |
+| Missing or wrong token | 401 `{"error": "Unauthorized"}` |
+| `ADMIN_TOKEN` secret not set | 403 `{"error": "Cache administration is disabled: ADMIN_TOKEN is not set"}` |
+
+The token is checked in every hook so the cache remains gated even when the app is not enabled on the request-headers hook. When the request-headers hook is enabled, `on_http_request_headers` refuses unauthorized admin requests with a local response so they never reach the origin. Otherwise `on_http_response_headers` replaces the origin's response with the 401/403 body, and `on_http_response_body` (where the action runs) refuses again.
+
+The `Authorization` header is forwarded to the origin on a granted request; on FastEdge nothing set in `on_http_request_headers` reaches later hooks without the client being able to forge it, so the response hooks re-read it.
+
+```sh
+curl -H "Authorization: Bearer $ADMIN_TOKEN" 'https://<your-app>/?action=set&key=hits&value=0&ttl=60000'
+curl -H "Authorization: Bearer $ADMIN_TOKEN" 'https://<your-app>/?action=incr&key=hits&delta=1'
+curl 'https://<your-app>/?action=get&key=hits'
+```
 
 ## API Reference
 
@@ -88,7 +110,7 @@ Store bytes under a key with an optional TTL. Overwrites an existing value.
   - `ttl_ms` — TTL in milliseconds; `None` applies the host's default TTL (not "no expiry"); `Some(0)` behaves the same as `None` and also applies the host default
 - **Returns**: `Ok(())` on success, `Err` on failure
 - **Constraint**: `ttl_ms` must be a positive integer when provided as `Some`; invalid values produce an error response
-- **TTL ceiling**: The host silently clamps every `set` TTL to a deployment ceiling (4 days by default). No entry outlives approximately 4 days regardless of the TTL supplied. There is no way to read a key's current TTL.
+- **TTL ceiling**: The host silently clamps every `set` TTL to a deployment ceiling (4 days by default). No entry outlives approximately 4 days regardless of the TTL supplied. The ceiling also applies when no TTL is passed. There is no way to read a key's current TTL.
 
 **JSON response shape:**
 ```json
@@ -232,6 +254,19 @@ Delete all app-owned keys whose names start with the given prefix. Use this to i
 
 ---
 
+### `secret::get`
+
+```rust
+pub fn get(name: &str) -> Result<Option<Vec<u8>>, Error>
+```
+
+Used in this example to retrieve the `ADMIN_TOKEN` secret for authorization checks.
+
+- **Parameters**: `name` — secret name string
+- **Returns**: `Ok(Some(Vec<u8>))` if set, `Ok(None)` if absent, `Err` on failure
+
+---
+
 ## Error Handling
 
 - All cache operations return a typed `Error` with variants: `AccessDenied`, `InternalError`, `Other(String)`.
@@ -245,8 +280,9 @@ Delete all app-owned keys whose names start with the given prefix. Use this to i
 
 The app uses the proxy-wasm `RootContext` + `HttpContext` pattern:
 
-1. `on_http_response_headers` — strips `content-length`, sets `content-type: application/json`, sets `transfer-encoding: chunked`.
-2. `on_http_response_body` — pauses until `end_of_stream`, then reads `request.query` via `get_property(["request.query"])`, dispatches on `action`, and replaces the response body with `self.set_http_response_body(0, body_size, bytes)`.
+1. `on_http_request_headers` — checks admin authorization; refuses unauthorized mutating actions with a local response before they reach the origin.
+2. `on_http_response_headers` — re-checks admin authorization (in case the request hook was not enabled); strips `content-length`, sets `content-type: application/json`, sets `transfer-encoding: chunked`.
+3. `on_http_response_body` — pauses until `end_of_stream`, then reads `request.query` via `get_property(["request.query"])`, re-checks admin authorization, dispatches on `action`, and replaces the response body with `self.set_http_response_body(0, body_size, bytes)`.
 
 Query string is parsed with `querystring::querify` into a `HashMap<&str, &str>`.
 
@@ -264,7 +300,9 @@ Ok(json!({
 
 ## Security Note
 
-The demo dispatches any action from any client, including destructive operations such as `purge`. Real apps must gate mutating actions (`set`, `delete`, `incr`, `expire`, `purge`, `purgePrefix`) behind authorization or a trusted route.
+The demo gates all mutating actions (`set`, `delete`, `incr`, `expire`, `purge`, `purgePrefix`) behind `Authorization: Bearer <ADMIN_TOKEN>`, where `ADMIN_TOKEN` is an app secret retrieved via `secret::get`. Read-only actions (`get`, `exists`) are open. The authorization check runs in all three hooks to ensure coverage regardless of which hooks are enabled for the app.
+
+Real apps should apply equivalent authorization (or route-level trust controls) to any action that modifies shared state.
 
 ## Common Patterns
 
@@ -300,8 +338,8 @@ cache::purge_prefix("session:user:123:")?;
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 querystring = "1.1"
 serde_json = "1"
 ```

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # HTTP Example: Watermark (Basic, Rust)
@@ -189,10 +189,10 @@ let wm_buf = include_bytes!("sample.png");
 crate-type = ["cdylib"]
 
 [dependencies]
-fastedge = "0.4"
+fastedge = "0.5"
 url = "2.3"
 image = "0.24"
-rusty-s3 = "0.5"
+rusty-s3 = "0.12"
 anyhow = "1"
 ```
 

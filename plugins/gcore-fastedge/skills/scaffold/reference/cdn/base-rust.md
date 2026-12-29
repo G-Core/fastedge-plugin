@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -13,8 +13,8 @@ app_type: cdn
 languages: [rust]
 template_origin: cdn-base
 source_repo: https://github.com/G-Core/FastEdge-sdk-rust
-source_ref: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-updated: 2026-10-19
+source_ref: d591570df5ceaa1b36ec7305da16feeabdef8720
+updated: 2026-12-29
 ---
 
 # Base Skeleton: CDN Rust
@@ -100,7 +100,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 log = "0.4"
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 ```
 
 ### .cargo/config.toml
@@ -174,7 +174,7 @@ cargo build --release --target wasm32-wasip1
 - **Build command**: `cargo build --release --target wasm32-wasip1`
 - **Output**: `./target/wasm32-wasip1/release/hello_world.wasm`
 - **Target**: `wasm32-wasip1` (configured in `.cargo/config.toml`)
-- **SDK**: `proxy-wasm` crate v0.2 (proxy-wasm ABI for CDN edge processing)
+- **SDK**: `proxy-wasm` crate v0.2.6 (proxy-wasm ABI for CDN edge processing)
 - **Logging**: `log` crate v0.4
 - **Crate type**: `cdylib` (required for WASM output)
 - **Architecture**: RootContext + HttpContext pattern with 4 lifecycle hooks:

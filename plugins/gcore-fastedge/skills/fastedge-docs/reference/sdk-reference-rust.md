@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # Rust SDK Reference (`fastedge` crate + `fastedge-derive`)
@@ -15,7 +15,7 @@
 
 ### Cargo.toml
 
-Current crate version: `0.4.0`
+Current crate version: `0.4.5`
 
 For `#[wstd::http_server]` (recommended for new apps):
 
@@ -32,8 +32,8 @@ For `#[fastedge::http]` (basic/synchronous):
 
 ```toml
 [dependencies]
-fastedge = "0.4.0"
-anyhow   = "1.0"
+fastedge = "0.4.5"
+anyhow   = "1"
 
 [lib]
 crate-type = ["cdylib"]
@@ -167,8 +167,19 @@ fn <name>(req: Request<Body>) -> Result<Response<Body>>
 - `Response<Body>` = `fastedge::http::Response<fastedge::body::Body>`
 - Any `Result` whose error implements `Into<Box<dyn std::error::Error>>` (e.g., `anyhow::Result`) is accepted.
 - Function name is not significant; `main` is conventional.
-- If the function returns `Err(e)`, the macro converts it to an HTTP `500 Internal Server Error` with the error message as the body. No panic occurs.
 - Build target: `wasm32-wasip1`
+
+**Error handling:**
+
+If the function returns `Err(e)`, the macro converts it to an HTTP `500 Internal Server Error` response with the generic body `Internal Server Error`. The error is printed to stdout (the application log) and is never sent to the client, because it may contain internal details such as backend addresses or queries. No panic occurs.
+
+If the incoming request cannot be decoded, or the returned response cannot be encoded, the response is also an HTTP `500` with the body `http request decode error` or `http response encode error` respectively.
+
+**Response header values:**
+
+A response header value that is valid UTF-8 is sent as is. Any other value (obs-text, bytes `0x80` and above) is mapped byte by byte: each byte becomes the character with the same number (`U+0000..=U+00FF`), and the value is never replaced with `U+FFFD`. This is the same mapping as ISO-8859-1 and as WHATWG "isomorphic decode".
+
+This mapping is used because it accepts any bytes and keeps distinct values distinct. The conversion happens when the application hands the header to the host. Applications that need exact header bytes should use `#[wstd::http_server]`.
 
 **Example — method dispatch:**
 
@@ -206,7 +217,7 @@ fn main(req: Request<Body>) -> Result<Response<Body>> {
 
 ## Body Type
 
-`fastedge::body::Body` wraps `bytes::Bytes` and carries a MIME content-type set at construction time. Content-type cannot be changed after creation. Implements `Deref<Target = bytes::Bytes>`, so all `Bytes` methods (`.len()`, `.is_empty()`, slicing, iteration) are available directly.
+`fastedge::body::Body` wraps `bytes::Bytes` and carries a MIME content-type set at construction time. Content-type cannot be changed after creation. Implements `Deref<Target = bytes::Bytes>`, so all `Bytes` methods (`.len()`, `.is_empty()`, slicing, iteration) are available directly. Also implements `Default`, which is equivalent to `Body::empty()`.
 
 ### Constructors
 
@@ -285,11 +296,13 @@ Sends a synchronous outbound HTTP request and returns the response. Use with `#[
 
 **Supported methods:** `GET`, `POST`, `PUT`, `DELETE`, `HEAD`, `PATCH`, `OPTIONS`. Any other method returns `Err(Error::UnsupportedMethod)`.
 
+**Request header values:** a header value that is valid UTF-8 is sent as is. Any other value (obs-text, bytes `0x80` and above) is mapped byte by byte to the character with the same number. This never causes a failure and never produces `U+FFFD`. The mapping is the same as for response headers (ISO-8859-1 / WHATWG isomorphic decode).
+
 **Errors:**
 
 - `Error::UnsupportedMethod` — the request method is not in the supported set.
 - `Error::BindgenHttpError` — the host runtime rejected or failed the request.
-- `Error::InvalidBody` — the response body could not be decoded.
+- `Error::InvalidBody` — the response could not be assembled from the backend's reply.
 
 **Example — GET request:**
 
@@ -360,7 +373,7 @@ pub enum Error {
 | `UnsupportedMethod(http::Method)` | `send_request` called with a method other than GET, POST, PUT, DELETE, HEAD, PATCH, or OPTIONS      |
 | `BindgenHttpError`                | The host runtime returned an error during request execution                                         |
 | `HttpError(http::Error)`          | An error occurred constructing or parsing an HTTP message                                           |
-| `InvalidBody`                     | The request or response body could not be encoded or decoded                                        |
+| `InvalidBody`                     | The HTTP body is invalid or could not be processed                                                  |
 | `InvalidStatusCode(u16)`          | A status code outside the range 100–599 was encountered                                             |
 
 `Error` implements `std::error::Error` and `std::fmt::Display`. Compatible with `anyhow` and `?` propagation.
@@ -388,23 +401,23 @@ fn fetch(uri: &str) -> Result<String, Error> {
 
 ## Feature Flags
 
-| Flag        | Default  | Effect                                                                              |
-| ----------- | -------- | ----------------------------------------------------------------------------------- |
-| `proxywasm` | enabled  | Enables the `fastedge::proxywasm` module for ProxyWasm ABI compatibility            |
-| `json`      | disabled | Enables `Body::try_from(serde_json::Value)` and adds `serde_json` as a dependency  |
+| Flag        | Default  | Effect                                                                                                                                                                                              |
+| ----------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxywasm` | enabled  | Enables the `fastedge::proxywasm` module for ProxyWasm ABI compatibility                                                                                                                            |
+| `json`      | disabled | Enables `Body::try_from(serde_json::Value)` and, together with `serde`, the typed SQL rows of `fastedge::db::sql` (`QueryAs::query_as`, `rows_as`). Adds `serde_json` and `serde` as dependencies. |
 
 Enable non-default features:
 
 ```toml
 [dependencies]
-fastedge = { version = "0.4.0", features = ["json"] }
+fastedge = { version = "0.4.5", features = ["json"] }
 ```
 
 Disable the default `proxywasm` feature:
 
 ```toml
 [dependencies]
-fastedge = { version = "0.4.0", default-features = false }
+fastedge = { version = "0.4.5", default-features = false }
 ```
 
 ---
@@ -458,6 +471,6 @@ fn main(req: Request<Body>) -> Result<Response<Body>> {
 
 ## See Also
 
-- host-services-rust — Key-value store, secrets, and dictionary APIs
+- host-services-rust — Key-value store, secrets, dictionary, utilities, and SQL database APIs
 - sdk-reference-js — JavaScript SDK reference
 - platform-overview — FastEdge platform concepts and constraints

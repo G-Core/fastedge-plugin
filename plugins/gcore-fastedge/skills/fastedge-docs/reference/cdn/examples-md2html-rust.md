@@ -2,21 +2,21 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
 type: example
 app_type: cdn
 languages: [rust]
-capabilities: [response-body-transform, request-path-rewrite, content-type-detection, cross-hook-state]
+capabilities: [response-body-transform, request-path-rewrite, content-type-detection, cross-hook-state, html-sanitization]
 ---
 
 # CDN Example: Markdown to HTML (Rust)
 
-Converts Markdown documents returned by the origin server to HTML. Uses three CDN hook phases: request headers, response headers, and response body.
+Converts Markdown documents returned by the origin server to HTML. Uses three CDN hook phases: request headers, response headers, and response body. Sanitizes rendered HTML to prevent XSS from untrusted Markdown content.
 
 ## Overview
 
@@ -24,7 +24,7 @@ Converts Markdown documents returned by the origin server to HTML. Uses three CD
 |---|---|
 | Example | `examples/cdn/md2html` |
 | Crate type | `cdylib` |
-| Dependencies | `proxy-wasm = "0.2"`, `pulldown-cmark = "0.11"` |
+| Dependencies | `proxy-wasm = "0.2.6"`, `pulldown-cmark = "0.11"` |
 | Edition | 2024 |
 
 ## Environment Variables
@@ -37,10 +37,10 @@ Converts Markdown documents returned by the origin server to HTML. Uses three CD
 
 ### `on_http_request_headers`
 
-**Purpose**: Suppress compressed responses; optionally rewrite request path.
+**Purpose**: Request identity encoding from origin; optionally rewrite request path.
 
 **Steps**:
-1. Sets `Accept-Encoding` header to `None` (on the FastEdge CDN platform this sets the header value to an empty string rather than removing it) to prevent origin from returning a gzip-encoded body. Without this, `String::from_utf8` on the response body will fail silently and raw compressed bytes are passed through as HTML. Origin must honour an empty `Accept-Encoding` as "no encoding preferred".
+1. Sets `Accept-Encoding` header to `Some("identity")` to ask the origin for an uncompressed body. The origin may still return a compressed body; `on_http_response_headers` checks for this and skips conversion if encoding is non-identity.
 2. Reads `BASE` from environment via `env::var("BASE")`. If absent, logs and returns `Action::Continue` with no path change.
 3. Reads `request.path` via `self.get_property(vec!["request.path"])`. If missing (should not occur), defaults to `"/"`.
 4. Constructs new path: `format!("{}{}", base.trim_end_matches('/'), url)`.
@@ -51,7 +51,7 @@ Converts Markdown documents returned by the origin server to HTML. Uses three CD
 
 **Key API calls**:
 ```rust
-self.set_http_request_header("Accept-Encoding", None);
+self.set_http_request_header("Accept-Encoding", Some("identity"));
 self.get_property(vec!["request.path"]) -> Option<Vec<u8>>
 self.set_property(vec!["request.path"], Some(new_url.as_bytes()));
 self.send_http_response(BAD_REQUEST, vec![], None);
@@ -61,20 +61,22 @@ self.send_http_response(BAD_REQUEST, vec![], None);
 
 ### `on_http_response_headers`
 
-**Purpose**: Detect Markdown content type; configure headers for chunked HTML output; set cross-hook processing flag.
+**Purpose**: Skip conversion for encoded bodies; detect Markdown content type; configure headers for chunked HTML output; set cross-hook processing flag.
 
 **Steps**:
-1. Reads `Content-Type` response header via `self.get_http_response_header("Content-Type")`.
-2. Checks if value starts with `"text/plain"` or `"text/markdown"`. Both trigger Markdown conversion. Detection uses `starts_with`, so parameters (e.g. `text/plain; charset=utf-8`) are also matched.
-3. If matched:
+1. Reads `Content-Encoding` response header via `self.get_http_response_header("Content-Encoding")`. If present and not `"identity"` (case-insensitive, whitespace-trimmed), logs and returns `Action::Continue` immediately — the encoded body is passed through unchanged to avoid corruption.
+2. Reads `Content-Type` response header via `self.get_http_response_header("Content-Type")`.
+3. Checks if value starts with `"text/plain"` or `"text/markdown"`. Both trigger Markdown conversion. Detection uses `starts_with`, so parameters (e.g. `text/plain; charset=utf-8`) are also matched.
+4. If matched:
    - Removes `Content-Length` by setting to `None` (required before body replacement to avoid length mismatch).
    - Sets `Transfer-Encoding` to `"Chunked"`.
    - Sets `Content-Type` to `"text/html"`.
    - Sets cross-hook flag: `self.set_property(vec!["response.markdown"], Some(b"true"))`.
-4. Returns `Action::Continue` unconditionally.
+5. Returns `Action::Continue` unconditionally.
 
 **Key API calls**:
 ```rust
+self.get_http_response_header("Content-Encoding") -> Option<String>
 self.get_http_response_header("Content-Type") -> Option<String>
 self.set_http_response_header("Content-Length", None);
 self.set_http_response_header("Transfer-Encoding", Some("Chunked"));
@@ -86,14 +88,14 @@ self.set_property(vec!["response.markdown"], Some(b"true"));
 
 ### `on_http_response_body`
 
-**Purpose**: Buffer the full response body, parse Markdown, and replace with rendered HTML.
+**Purpose**: Buffer the full response body, parse Markdown, sanitize output, and replace with rendered HTML.
 
 **Steps**:
 1. Checks cross-hook flag: `self.get_property(vec!["response.markdown"])`. If `None`, returns `Action::Continue` immediately (non-Markdown response; no transformation).
 2. If `end_of_stream` is false, returns `Action::Pause` to buffer additional chunks.
 3. Retrieves full body: `self.get_http_response_body(0, body_size)`. If `None`, returns `Action::Continue`.
-4. Decodes bytes to `String` via `String::from_utf8(body_bytes)`. On error, returns `Action::Continue` (best-effort transform; no 500 sent — raw bytes pass through silently).
-5. Parses Markdown using `pulldown_cmark::Parser::new_ext` with `Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES`.
+4. Decodes bytes to `Cow<str>` via `String::from_utf8_lossy(&body_bytes)`. Invalid UTF-8 sequences are replaced with the Unicode replacement character — the body is never passed through raw.
+5. Parses Markdown using `pulldown_cmark::Parser::new_ext` with `Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES`, then maps each event through `sanitize` to prevent XSS.
 6. Renders HTML into a `String`, wrapping output with `<!DOCTYPE html><html><body>` and `</body></html>`.
 7. Writes back via `self.set_http_response_body(0, body_size, body)`.
 8. Returns `Action::Continue`.
@@ -107,15 +109,43 @@ self.set_http_response_body(0, body_size, body);
 
 **Pulldown-cmark usage**:
 ```rust
-let parser = Parser::new_ext(
-    md.as_str(),
-    Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES,
-);
+let parser =
+    Parser::new_ext(&md, Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES).map(sanitize);
 let mut html = String::new();
+html.push_str("<!DOCTYPE html><html><body>");
 pulldown_cmark::html::push_html(&mut html, parser);
+html.push_str("</body></html>");
 ```
 
 Note: `pulldown-cmark` implements CommonMark. GFM extensions (tables, footnotes) must be explicitly enabled via `Options` bitflags. Extensions not listed in `Options` are not parsed.
+
+---
+
+## Sanitization
+
+The rendered HTML is served from the CDN resource's origin, so Markdown content is treated as untrusted. Two functions enforce safety:
+
+### `sanitize(event: Event<'_>) -> Event<'_>`
+
+Applied to every `pulldown-cmark` event via `.map(sanitize)` on the parser iterator. Rules:
+
+| Event | Transformation |
+|---|---|
+| `Event::Html(html)` | Converted to `Event::Text(html)` — raw HTML tags are shown as escaped text |
+| `Event::InlineHtml(html)` | Converted to `Event::Text(html)` — same as above |
+| `Event::Start(Tag::Link { dest_url, .. })` | `dest_url` passed through `safe_url` |
+| `Event::Start(Tag::Image { dest_url, .. })` | `dest_url` passed through `safe_url` |
+| All other events | Passed through unchanged |
+
+### `safe_url(url: CowStr<'_>) -> CowStr<'_>`
+
+Validates URL scheme. Rules:
+1. If no `:` found before any `/`, `?`, or `#`, the URL is relative — returned unchanged.
+2. Extracts scheme (characters before `:`), strips whitespace and control characters, lowercases.
+3. Allowed schemes: `"http"`, `"https"`, `"mailto"` — returned unchanged.
+4. Any other scheme (e.g. `javascript:`, `data:`) — replaced with `CowStr::Borrowed("#")`.
+
+**Whitespace and control character stripping**: Browsers may ignore whitespace and control characters inside a scheme (e.g. `"java\tscript:"`). `safe_url` filters these before comparing to prevent bypass.
 
 ---
 
@@ -144,6 +174,8 @@ proxy_wasm::main! {
 `HttpBodyRoot` implements `RootContext` and returns `ContextType::HttpContext`.  
 `HttpBody` implements `HttpContext` and holds no state (state crosses hooks via properties).
 
+Helper functions `sanitize` and `safe_url` are free functions, not methods on `HttpBody`.
+
 ---
 
 ## Cargo.toml
@@ -158,7 +190,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 pulldown-cmark = "0.11"
 ```
 
@@ -168,11 +200,14 @@ pulldown-cmark = "0.11"
 
 | Gotcha | Detail |
 |---|---|
-| `Accept-Encoding` suppression | On FastEdge CDN, setting a header to `None` sets its value to empty string, not removes it. Origin must treat empty `Accept-Encoding` as "no encoding preferred". Omitting this step causes origin to return gzip; `String::from_utf8` fails silently and raw compressed bytes are passed through as HTML. |
+| `Accept-Encoding: identity` | Sets header to `Some("identity")` to request an uncompressed body. The origin may still return a compressed response; `on_http_response_headers` detects this via `Content-Encoding` and skips conversion rather than corrupting the body. |
+| Encoded response passthrough | If `Content-Encoding` is present and not `identity` (case-insensitive), `on_http_response_headers` returns immediately without setting the cross-hook flag. The body hook skips transformation for these responses. |
 | `Content-Length` removal | Must be set to `None` before body replacement. If left in place, length mismatch corrupts the response. |
-| UTF-8 decode failure | `String::from_utf8` fails silently on error — `Action::Continue` is returned, passing through raw bytes. This is intentional (best-effort transform). |
+| UTF-8 decode | `String::from_utf8_lossy` replaces invalid bytes with `U+FFFD` rather than failing. Because `Content-Type` is already `text/html`, the original body is never passed through — lossy decode ensures something is always sanitized and rendered. |
 | `end_of_stream` buffering | `Action::Pause` is returned for every partial chunk until the stream ends. Transformation only runs once `end_of_stream == true`. |
 | `pulldown-cmark` options | Tables and footnotes are not enabled by default. Must pass `Options::ENABLE_TABLES \| Options::ENABLE_FOOTNOTES` explicitly. |
+| XSS via raw HTML | `<script>`, `<img onerror=…>` and similar tags in the Markdown source are converted to escaped text by `sanitize`. Without this, `pulldown-cmark` passes raw HTML events through to the output unchanged. |
+| XSS via unsafe URLs | `javascript:`, `data:` and other non-allowlisted schemes in link and image `href`/`src` are replaced with `#` by `safe_url`. Scheme detection strips whitespace and control characters before comparison to handle obfuscated variants. |
 | `BASE` trailing slash | `base.trim_end_matches('/')` prevents double slashes when `BASE` ends with `/`. |
 | Content-type detection | Both `text/plain` and `text/markdown` trigger conversion. Detection uses `starts_with`, so parameters (e.g. `text/plain; charset=utf-8`) are also matched. |
 
@@ -184,159 +219,3 @@ pulldown-cmark = "0.11"
 - proxy-wasm HttpContext trait: see sdk-reference-rust reference
 - Other CDN examples: see the cdn examples references
 - HOST services available in CDN hooks: see host-services-rust reference
-
-## Source Material
-
-### FILE: examples/cdn/md2html/src/lib.rs
-
-```rust
-use proxy_wasm::traits::*;
-use proxy_wasm::types::*;
-use pulldown_cmark::{Options, Parser};
-use std::env;
-
-const BAD_REQUEST: u32 = 400;
-
-proxy_wasm::main! {{
-    proxy_wasm::set_log_level(LogLevel::Trace);
-    proxy_wasm::set_root_context(|_| -> Box<dyn RootContext> { Box::new(HttpBodyRoot) });
-}}
-
-struct HttpBodyRoot;
-
-impl Context for HttpBodyRoot {}
-
-impl RootContext for HttpBodyRoot {
-    fn get_type(&self) -> Option<ContextType> {
-        Some(ContextType::HttpContext)
-    }
-
-    fn create_http_context(&self, _: u32) -> Option<Box<dyn HttpContext>> {
-        Some(Box::new(HttpBody))
-    }
-}
-
-struct HttpBody;
-
-impl Context for HttpBody {}
-
-impl HttpContext for HttpBody {
-    fn on_http_request_headers(&mut self, _: usize, _: bool) -> Action {
-        self.set_http_request_header("Accept-Encoding", None); // don't want to process gzipped body
-        let Ok(base) = env::var("BASE") else {
-            println!("BASE is not set - URL is not modified");
-            return Action::Continue;
-        };
-        let url = match self.get_property(vec!["request.path"]) {
-            Some(url) => match std::str::from_utf8(&url) {
-                Ok(u) => u.to_string(),
-                Err(e) => {
-                    println!("Error parsing URL path: {}", e);
-                    self.send_http_response(BAD_REQUEST, vec![], None);
-                    return Action::Pause;
-                }
-            },
-            None => {
-                // should never happen
-                println!("URL path is missing");
-                "/".to_string()
-            }
-        };
-        let new_url = format!("{}{}", base.trim_end_matches('/'), url);
-        self.set_property(vec!["request.path"], Some(new_url.as_bytes()));
-        println!("URL modified: {} -> {}", url, new_url);
-        Action::Continue
-    }
-
-    fn on_http_response_headers(&mut self, _: usize, _: bool) -> Action {
-        println!("On response headers");
-        if let Some(content_type) = self.get_http_response_header("Content-Type") {
-            if content_type.starts_with("text/plain") || content_type.starts_with("text/markdown") {
-                println!("Response is markdown, converting to HTML");
-                self.set_http_response_header("Content-Length", None);
-                self.set_http_response_header("Transfer-Encoding", Some("Chunked"));
-                self.set_http_response_header("Content-Type", Some("text/html"));
-                self.set_property(vec!["response.markdown"], Some(b"true"));
-                println!("Response is markdown, converting to HTML");
-            }
-        }
-        Action::Continue
-    }
-
-    fn on_http_response_body(&mut self, body_size: usize, end_of_stream: bool) -> Action {
-        // only process markdown
-        if None == self.get_property(vec!["response.markdown"]) {
-            return Action::Continue;
-        }
-
-        if !end_of_stream {
-            // wait for complete body
-            return Action::Pause;
-        }
-
-        let Some(body_bytes) = self.get_http_response_body(0, body_size) else {
-            return Action::Continue;
-        };
-        let Ok(md) = String::from_utf8(body_bytes) else {
-            return Action::Continue;
-        };
-
-        let parser = Parser::new_ext(
-            md.as_str(),
-            Options::ENABLE_TABLES | Options::ENABLE_FOOTNOTES,
-        );
-        let mut html = String::new();
-        html.push_str("<!DOCTYPE html><html><body>");
-        pulldown_cmark::html::push_html(&mut html, parser);
-        html.push_str("</body></html>");
-
-        let body = html.as_bytes();
-        self.set_http_response_body(0, body_size, body);
-        println!("Converted");
-
-        Action::Continue
-    }
-}
-```
-
-
-### FILE: examples/cdn/md2html/Cargo.toml
-
-```toml
-[workspace]
-
-[package]
-name = "md2html"
-version = "0.1.0"
-edition = "2024"
-
-[lib]
-crate-type = ["cdylib"]
-
-[dependencies]
-proxy-wasm = "0.2"
-pulldown-cmark = "0.11"
-```
-
-
-### FILE: examples/cdn/md2html/README.md
-
-```
-[← Back to examples](../../README.md)
-
-# Markdown to HTML (CDN)
-
-Converts Markdown documents returned by the origin server to HTML using the proxy-wasm ABI.
-
-## Configuration
-
-- Environment variable: `BASE` — (optional) URL prefix to prepend to the request path
-
-## How it works
-
-Uses three CDN triggers:
-
-1. **on_request_headers** — optionally prepends `BASE` to the request path
-2. **on_response_headers** — detects `text/plain` or `text/markdown` responses and sets `Content-Type` to `text/html`
-3. **on_response_body** — parses the Markdown body and converts it to HTML using pulldown-cmark
-```

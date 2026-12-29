@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -24,7 +24,7 @@ Cookie-based A/B traffic splitting at the CDN layer. Assigns users to variant A 
 
 - **App type**: CDN (proxy-wasm `HttpContext`)
 - **Language**: Rust
-- **Crate**: `proxy-wasm = "0.2"`
+- **Crate**: `proxy-wasm = "0.2.6"`
 - **Crate type**: `cdylib` (WASM library target)
 - **Edition**: 2024
 
@@ -220,7 +220,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
+proxy-wasm = "0.2.6"
 ```
 
 No additional dependencies. Uses `std::env` and `std::time::UNIX_EPOCH` from the standard library.
@@ -248,3 +248,191 @@ No additional dependencies. Uses `std::env` and `std::time::UNIX_EPOCH` from the
 - FastEdge environment variable configuration (setting `EXPERIMENT_NAME`, `VARIANT_A_PATH`, `VARIANT_B_PATH` at deploy time)
 - examples-geoblock-rust reference (similar CDN proxy-wasm filter structure)
 - examples-auth-jwt-rust reference (CDN Rust example with cross-hook state pattern)
+
+## Source Material
+
+### FILE: examples/cdn/ab_testing/src/lib.rs
+
+```rust
+/*
+* Copyright 2025 G-Core Innovations SARL
+*/
+/*
+Example CDN app demonstrating A/B traffic splitting at the CDN layer.
+
+Uses a cookie to assign users to variant A or B, then rewrites the
+request path to route to different parts of the origin server.
+
+Required configuration:
+  - Environment variable: EXPERIMENT_NAME
+  - Environment variable: VARIANT_A_PATH (path prefix for variant A)
+  - Environment variable: VARIANT_B_PATH (path prefix for variant B)
+*/
+
+use proxy_wasm::traits::*;
+use proxy_wasm::types::*;
+use std::env;
+use std::time::UNIX_EPOCH;
+
+proxy_wasm::main! {{
+    proxy_wasm::set_log_level(LogLevel::Info);
+    proxy_wasm::set_root_context(|_| -> Box<dyn RootContext> { Box::new(AbTestingRoot) });
+}}
+
+struct AbTestingRoot;
+
+impl Context for AbTestingRoot {}
+
+impl RootContext for AbTestingRoot {
+    fn get_type(&self) -> Option<ContextType> {
+        Some(ContextType::HttpContext)
+    }
+
+    fn create_http_context(&self, _: u32) -> Option<Box<dyn HttpContext>> {
+        Some(Box::new(AbTestingContext))
+    }
+}
+
+struct AbTestingContext;
+
+impl Context for AbTestingContext {}
+
+impl HttpContext for AbTestingContext {
+    fn on_http_request_headers(&mut self, _: usize, _: bool) -> Action {
+        let Ok(experiment_name) = env::var("EXPERIMENT_NAME") else {
+            self.send_http_response(
+                500,
+                vec![],
+                Some(b"App misconfigured - EXPERIMENT_NAME must be set"),
+            );
+            return Action::Pause;
+        };
+
+        let Ok(variant_a_path) = env::var("VARIANT_A_PATH") else {
+            self.send_http_response(
+                500,
+                vec![],
+                Some(b"App misconfigured - VARIANT_A_PATH must be set"),
+            );
+            return Action::Pause;
+        };
+
+        let Ok(variant_b_path) = env::var("VARIANT_B_PATH") else {
+            self.send_http_response(
+                500,
+                vec![],
+                Some(b"App misconfigured - VARIANT_B_PATH must be set"),
+            );
+            return Action::Pause;
+        };
+
+        let cookie_name = format!("fe_exp_{}", experiment_name);
+
+        // Check for existing experiment cookie
+        let cookie_header = self
+            .get_http_request_header("Cookie")
+            .unwrap_or_default();
+        let mut assigned = get_cookie_value(&cookie_header, &cookie_name);
+
+        // Assign variant if not already set
+        if assigned != "A" && assigned != "B" {
+            let now = self
+                .get_current_time()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis();
+            assigned = if now % 2 == 0 { "A" } else { "B" }.to_string();
+        }
+
+        // Rewrite request path
+        let path = self
+            .get_property(vec!["request.path"])
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+            .unwrap_or_else(|| "/".to_string());
+
+        let variant_path = if assigned == "A" {
+            &variant_a_path
+        } else {
+            &variant_b_path
+        };
+        let new_path = format!("{}{}", variant_path, path);
+
+        // Update the request path directly to avoid ambiguous URL rewriting.
+        self.set_property(vec!["request.path"], Some(new_path.as_bytes()));
+
+        // Add variant headers for upstream visibility
+        self.add_http_request_header("X-Experiment", &experiment_name);
+        self.add_http_request_header("X-Variant", &assigned);
+
+        println!(
+            "A/B test \"{}\": variant {}, path {}",
+            experiment_name, assigned, new_path
+        );
+
+        Action::Continue
+    }
+
+    fn on_http_response_headers(&mut self, _: usize, _: bool) -> Action {
+        // Recover the assigned variant and experiment name from the request headers set in
+        // on_http_request_headers. Instance state does not survive the nginx -> core-proxy hop.
+        let Some(variant) = self.get_http_request_header("X-Variant") else {
+            return Action::Continue;
+        };
+        let Some(experiment_name) = self.get_http_request_header("X-Experiment") else {
+            return Action::Continue;
+        };
+
+        let cookie = format!(
+            "fe_exp_{}={}; Path=/; Max-Age=86400; SameSite=Lax",
+            experiment_name, variant
+        );
+        self.add_http_response_header("Set-Cookie", &cookie);
+        self.add_http_response_header("X-Variant", &variant);
+
+        Action::Continue
+    }
+}
+
+fn get_cookie_value(cookie_header: &str, name: &str) -> String {
+    if cookie_header.is_empty() {
+        return String::new();
+    }
+    let prefix = format!("{}=", name);
+    for pair in cookie_header.split(';') {
+        let pair = pair.trim();
+        if let Some(value) = pair.strip_prefix(&prefix) {
+            return value.to_string();
+        }
+    }
+    String::new()
+}
+```
+
+
+### FILE: examples/cdn/ab_testing/Cargo.toml
+
+```toml
+[workspace]
+
+[package]
+name = "ab_testing"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+proxy-wasm = "0.2.6"
+```
+
+
+### FILE: examples/cdn/ab_testing/README.md
+
+```
+[← Back to examples](../../README.md)
+
+# A/B Testing (CDN)
+
+Cookie-based A/B traffic splitting at the CDN layer, routing requests to different origin paths based on variant assignment.
+```

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 # Large Environment Variable (WASI) — Rust HTTP Example
@@ -103,7 +103,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 wstd = "0.6"
-fastedge = "0.4"
+fastedge = "0.5"
 anyhow = "1"
 ```
 

@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -35,8 +35,8 @@ For all other environment variable access, prefer `std::env::var()` — it is th
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 The `proxywasm` feature flag must be enabled on the `fastedge` crate.
@@ -52,13 +52,17 @@ The `proxywasm` feature flag must be enabled on the `fastedge` crate.
 ### `fastedge::proxywasm::dictionary::get`
 
 ```rust
-pub fn get(name: &str) -> Option<String>
+pub fn get(name: &str) -> Result<Option<String>, Status>
 ```
 
 - **Parameters**: `name` — the environment variable key to read
-- **Returns**: `Option<String>` — `Some(value)` if the variable exists, `None` if absent
+- **Returns**: `Result<Option<String>, Status>`
+  - `Ok(Some(value))` — variable exists and was read successfully
+  - `Ok(None)` — variable is not set
+  - `Err(status)` — host call failed; `status` carries the host status code
 - **Behavior**: Bypasses the 64KB WASI environment variable size limit. Reads values of arbitrary size.
-- **Missing key handling**: Use `.unwrap_or_default()` to get an empty `String` when the variable is absent.
+- **Missing key handling**: Match on `Ok(None)` and use `.unwrap_or_default()` to get an empty `String` when the variable is absent.
+- **Error handling**: Match on `Err(status)` to log or handle host-level failures; log failure is non-fatal, return a safe default.
 
 ## Struct Layout
 
@@ -104,7 +108,14 @@ impl HttpContext for LargeEnvContext {
     fn on_http_request_headers(&mut self, _: usize, _: bool) -> Action {
         // Use dictionary::get for environment variables that may exceed 64KB.
         // For normal-sized env vars, use std::env::var() instead.
-        let config = dictionary::get("LARGE_CONFIG").unwrap_or_default();
+        // `Ok(None)` means the variable is not set; `Err` carries the host status.
+        let config = match dictionary::get("LARGE_CONFIG") {
+            Ok(value) => value.unwrap_or_default(),
+            Err(status) => {
+                println!("dictionary::get failed: host status {}", status);
+                String::new()
+            }
+        };
 
         let size = config.len();
         println!("LARGE_CONFIG size: {} bytes", size);
@@ -129,6 +140,7 @@ impl HttpContext for LargeEnvContext {
 
 ```rust
 println!("LARGE_CONFIG size: {} bytes", size);
+println!("dictionary::get failed: host status {}", status);
 ```
 
 - Uses `println!` macro for logging in the source example
@@ -142,9 +154,10 @@ println!("LARGE_CONFIG size: {} bytes", size);
 
 ## Constraints
 
-- `dictionary::get` requires the `proxywasm` feature enabled on the `fastedge` crate (`fastedge = { version = "0.4", features = ["proxywasm"] }`)
+- `dictionary::get` requires the `proxywasm` feature enabled on the `fastedge` crate (`fastedge = { version = "0.5", features = ["proxywasm"] }`)
 - The variable must be configured as a FastEdge environment variable before deployment
-- `dictionary::get` returns `None` (not an error) when the variable is absent — handle with `.unwrap_or_default()` or explicit `match`
+- `dictionary::get` returns `Ok(None)` (not an error) when the variable is absent — handle with `.unwrap_or_default()` or explicit `match`
+- `dictionary::get` returns `Err(status)` on host-level failure — always handle the error arm to avoid panics
 - The WASI environment variable interface has a 64KB size limit per variable; `dictionary::get` bypasses this limit
 
 ## See Also
@@ -207,7 +220,14 @@ impl HttpContext for LargeEnvContext {
     fn on_http_request_headers(&mut self, _: usize, _: bool) -> Action {
         // Use dictionary::get for environment variables that may exceed 64KB.
         // For normal-sized env vars, use std::env::var() instead.
-        let config = dictionary::get("LARGE_CONFIG").unwrap_or_default();
+        // `Ok(None)` means the variable is not set; `Err` carries the host status.
+        let config = match dictionary::get("LARGE_CONFIG") {
+            Ok(value) => value.unwrap_or_default(),
+            Err(status) => {
+                println!("dictionary::get failed: host status {}", status);
+                String::new()
+            }
+        };
 
         let size = config.len();
         println!("LARGE_CONFIG size: {} bytes", size);
@@ -233,8 +253,8 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 ### FILE: examples/cdn/large_env_variable/README.md

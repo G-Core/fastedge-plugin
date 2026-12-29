@@ -2,9 +2,9 @@
   auto-updated: true
   sources:
     - id: fastedge-sdk-rust
-      ref: v0.4.5
-      commit: e7f446a4b40b791b932ab36b2c7a0c85fd24104d
-      updated: 2026-10-19
+      ref: v0.5.0
+      commit: d591570df5ceaa1b36ec7305da16feeabdef8720
+      updated: 2026-12-29
 -->
 
 ---
@@ -26,8 +26,8 @@ Use this feature when a CDN app must read runtime configuration from environment
 
 ```toml
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 Crate type must be `cdylib`:
@@ -89,7 +89,19 @@ impl HttpContext for VariablesContext {
             .and_then(|v| String::from_utf8(v).ok())
             .unwrap_or_default();
 
+        println!("USERNAME: {}", username);
+        // Never log a secret's value: platform logs are visible to operators and may be
+        // persisted. Log only whether it is set.
+        if password.is_empty() {
+            println!("PASSWORD: not set");
+        } else {
+            println!("PASSWORD: set ({} bytes)", password.len());
+        }
+
         self.add_http_request_header("x-env-username", &username);
+        // WARNING: Forwarding a secret in a request header exposes it to the upstream origin
+        // and any intermediary that can inspect headers. Only do this when the upstream
+        // channel is trusted and the header is required by the destination API.
         self.add_http_request_header("x-env-password", &password);
 
         Action::Continue
@@ -156,17 +168,21 @@ Configure environment variables and secrets in the FastEdge app settings before 
 
 ```rust
 println!("USERNAME: {}", username);
-println!("PASSWORD: {}", password);
+if password.is_empty() {
+    println!("PASSWORD: not set");
+} else {
+    println!("PASSWORD: set ({} bytes)", password.len());
+}
 ```
 
 - `println!` maps to the platform log output in the proxy-wasm CDN context.
-- WARNING: Secrets are stored and retrieved as plaintext. Never log secret values in production — platform logs are visible to operators and may be persisted. The logging of `PASSWORD` above is for demonstration only; remove it in any real application.
+- Never log a secret's value: platform logs are visible to operators and may be persisted. Log only whether the secret is set and its byte length.
 - WARNING: Forwarding a secret in a request header exposes it to the upstream origin and any intermediary that can inspect headers. Only do this when the upstream channel is trusted and the header is required by the destination API.
 
 ## Security Notes
 
 - Secret values are retrieved as raw bytes (`Vec<u8>`) and must be explicitly converted to `String`. Conversion failure produces an empty string via `.unwrap_or_default()`.
-- Do not log secret values in production code.
+- Do not log secret values in production code. Log only whether the secret is set (e.g. `PASSWORD: set (12 bytes)` or `PASSWORD: not set`).
 - Only forward secrets as headers when the upstream channel is trusted and the destination API requires it.
 
 ## See Also
@@ -233,10 +249,13 @@ impl HttpContext for VariablesContext {
             .unwrap_or_default();
 
         println!("USERNAME: {}", username);
-        // WARNING: Secrets are stored and retrieved as plaintext. Never log secret values
-        // in production code — platform logs are visible to operators and may be persisted.
-        // This line is shown for demonstration only; remove it in any real application.
-        println!("PASSWORD: {}", password);
+        // Never log a secret's value: platform logs are visible to operators and may be
+        // persisted. Log only whether it is set.
+        if password.is_empty() {
+            println!("PASSWORD: not set");
+        } else {
+            println!("PASSWORD: set ({} bytes)", password.len());
+        }
 
         self.add_http_request_header("x-env-username", &username);
         // WARNING: Forwarding a secret in a request header exposes it to the upstream origin
@@ -263,8 +282,8 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-proxy-wasm = "0.2"
-fastedge = { version = "0.4", features = ["proxywasm"] }
+proxy-wasm = "0.2.6"
+fastedge = { version = "0.5", features = ["proxywasm"] }
 ```
 
 ### FILE: examples/cdn/variables_and_secrets/README.md
@@ -275,4 +294,6 @@ fastedge = { version = "0.4", features = ["proxywasm"] }
 # Variables and Secrets (CDN)
 
 Reads `USERNAME` from environment variables and `PASSWORD` from secrets for request forwarding using the proxy-wasm ABI.
+
+It logs the username and whether the password is set (`PASSWORD: set (<n> bytes)` or `PASSWORD: not set`), never the password itself. Both values are forwarded to the origin as `x-env-username` and `x-env-password` request headers, so only use this pattern when the upstream channel is trusted.
 ```
